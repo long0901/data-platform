@@ -1,0 +1,20 @@
+# ==============================================================================
+# NGỮ CẢNH: MÁY HOST (Local development qua python venv / scripts / dbt CLI)
+# Mặc định kết nối tới PostgreSQL qua cổng loopback localhost:15432.
+# Trong container worker, Docker Compose sẽ ghi đè biến DBT_PG_* nên default này bất hoạt.
+# TUYỆT ĐỐI KHÔNG hardcode mật khẩu, token hoặc thông tin nhạy cảm vào file này.
+# ==============================================================================
+
+archetype:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      threads: 4
+      host: "{{ env_var('DBT_PG_HOST', 'localhost') }}"
+      port: "{{ env_var('DBT_PG_PORT', '15432') | int }}"
+      dbname: "{{ env_var('DBT_PG_DATABASE', 'dwh') }}"
+      schema: raw
+      user: "{{ env_var('DBT_PG_USER', 'dbt_user') }}"
+      password: "{{ env_var('DBT_PG_PASSWORD') }}"
+      keepalives_idle: 0

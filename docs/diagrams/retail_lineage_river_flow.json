@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Retail Analytics Lineage - Topological River Flow",
+    "output": "docs/diagrams/retail_lineage_river_flow.html",
+    "viewBox": [1200, 680],
+    "quality_profile": "showcase",
+    "views": [
+      { "id": "full-lineage", "label": "Full River Flow", "focus": ["raw_stores", "stg_stores", "dim_stores", "fct_orders", "mart_kpis"], "note": "Complete 5-stage transformation stream without any backward loops." },
+      { "id": "orders-stream", "label": "OMS Orders Stream", "focus": ["raw_orders", "raw_items", "raw_payments", "stg_orders", "stg_items", "stg_payments", "fct_orders"], "note": "Transaction ingestion and fact table convergence." }
+    ]
+  },
+  "stages": [
+    { "label": "1. RAW LAYER" },
+    { "label": "2. STAGING LAYER" },
+    { "label": "3. DWH (DIMENSION)" },
+    { "label": "4. DWH (FACT)" },
+    { "label": "5. MART" }
+  ],
+  "nodes": [
+    { "id": "raw_stores", "type": "database", "label": "raw.erp_stores", "sublabel": "MSSQL Ingestion", "stage": 0, "row": 0, "tag": "RAW" },
+    { "id": "raw_items", "type": "database", "label": "raw.oms_order_items", "sublabel": "MySQL Ingestion", "stage": 0, "row": 1, "tag": "RAW" },
+    { "id": "raw_orders", "type": "database", "label": "raw.oms_orders", "sublabel": "MySQL Ingestion", "stage": 0, "row": 2, "tag": "RAW" },
+    { "id": "raw_payments", "type": "database", "label": "raw.oms_payments", "sublabel": "MySQL Ingestion", "stage": 0, "row": 3, "tag": "RAW" },
+
+    { "id": "stg_stores", "type": "backend", "label": "stg_stores", "sublabel": "dbt View", "stage": 1, "row": 0, "tag": "STAGING" },
+    { "id": "stg_items", "type": "backend", "label": "stg_order_items", "sublabel": "dbt View", "stage": 1, "row": 1, "tag": "STAGING" },
+    { "id": "stg_orders", "type": "backend", "label": "stg_orders", "sublabel": "dbt View", "stage": 1, "row": 2, "tag": "STAGING" },
+    { "id": "stg_payments", "type": "backend", "label": "stg_payments", "sublabel": "dbt View", "stage": 1, "row": 3, "tag": "STAGING" },
+
+    { "id": "dim_stores", "type": "database", "label": "dim_stores", "sublabel": "Dimension Table", "stage": 2, "row": 0, "tag": "DWH" },
+
+    { "id": "fct_orders", "type": "database", "label": "fct_orders", "sublabel": "Fact Table", "stage": 3, "row": 2, "tag": "DWH" },
+
+    { "id": "mart_kpis", "type": "frontend", "label": "mart_executive_kpis", "sublabel": "Metabase KPI", "stage": 4, "row": 2, "tag": "MART", "width": 170 }
+  ],
+  "flows": [
+    { "id": "f-stores-raw-stg", "from": "raw_stores", "to": "stg_stores", "variant": "emphasis", "route": "straight" },
+    { "id": "f-stores-stg-dim", "from": "stg_stores", "to": "dim_stores", "variant": "emphasis", "route": "straight" },
+    { "id": "f-stores-dim-fct", "from": "dim_stores", "to": "fct_orders", "variant": "default" },
+
+    { "id": "f-items-raw-stg", "from": "raw_items", "to": "stg_items", "variant": "emphasis", "route": "straight" },
+    { "id": "f-items-stg-fct", "from": "stg_items", "to": "fct_orders", "variant": "default" },
+
+    { "id": "f-orders-raw-stg", "from": "raw_orders", "to": "stg_orders", "variant": "emphasis", "route": "straight" },
+    { "id": "f-orders-stg-fct", "from": "stg_orders", "to": "fct_orders", "variant": "default" },
+
+    { "id": "f-payments-raw-stg", "from": "raw_payments", "to": "stg_payments", "variant": "emphasis", "route": "straight" },
+    { "id": "f-payments-stg-fct", "from": "stg_payments", "to": "fct_orders", "variant": "default" },
+
+    { "id": "f-fct-to-mart", "from": "fct_orders", "to": "mart_kpis", "variant": "emphasis", "route": "straight" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Straight Horizontal Streams",
+      "items": [
+        "Raw -> Staging lines are 100% straight and horizontal",
+        "Dimension table stays on Row 0 without pushing downward"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Symmetric River Convergence",
+      "items": [
+        "All 4 streams converge gracefully into fct_orders at center",
+        "Zero backward loops or tangled edges"
+      ]
+    }
+  ]
+}

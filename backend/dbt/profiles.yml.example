@@ -1,0 +1,19 @@
+# ==============================================================================
+# NGỮ CẢNH: DOCKER CONTAINER (Worker / Airflow Task Execution)
+# File này được bake vào image worker tại /opt/dbt/profiles.yml.
+# Mặc định kết nối tới service postgres:5432 trong mạng nội bộ docker airflow-net.
+# ==============================================================================
+
+archetype:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      threads: 4
+      host: "{{ env_var('DBT_PG_HOST', 'postgres') }}"
+      port: "{{ env_var('DBT_PG_PORT', '5432') | int }}"
+      dbname: "{{ env_var('DBT_PG_DATABASE', 'dwh') }}"
+      schema: raw
+      user: "{{ env_var('DBT_PG_USER', 'dbt_user') }}"
+      password: "{{ env_var('DBT_PG_PASSWORD') }}"
+      keepalives_idle: 0

@@ -1,0 +1,15 @@
+kind: dlt_source
+version: 1
+
+metadata:
+  name: postgres_products
+  description: PIM product catalogue (PostgreSQL)
+
+spec:
+  source_type: postgres
+  connection: pg_analytics
+  table: products
+  dest_table: pim_products
+  primary_key: product_id
+  incremental_key: updated_at
+  write_disposition: merge

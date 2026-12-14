@@ -1,0 +1,18 @@
+kind: metabase_question
+version: 1
+metadata:
+  name: chart_daily_revenue_trend
+  title: "Xu Hướng Doanh Thu Thuần & Đơn Hàng Theo Ngày"
+  collection: retail_analytics
+
+spec:
+  display: line
+  model_ref: mart_executive_daily_kpis
+  query: |
+    SELECT
+      order_date,
+      sum(net_revenue) AS revenue,
+      sum(completed_orders) AS orders
+    FROM {{ ref('mart_executive_daily_kpis') }}
+    GROUP BY 1
+    ORDER BY 1

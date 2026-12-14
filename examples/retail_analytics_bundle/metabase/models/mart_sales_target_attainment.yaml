@@ -1,0 +1,11 @@
+kind: metabase_model
+version: 1
+metadata:
+  name: mart_sales_target_attainment
+  title: "Đạt Mục Tiêu Doanh Thu (Mart)"
+  collection: retail_analytics
+  description: "So sánh doanh thu thực tế với mục tiêu theo ngày, vùng và pháp nhân"
+spec:
+  ref: mart_sales_target_attainment
+  pinned: true
+  position: 5

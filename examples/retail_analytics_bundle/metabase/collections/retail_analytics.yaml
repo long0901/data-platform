@@ -1,0 +1,9 @@
+kind: metabase_collection
+version: 1
+metadata:
+  name: retail_analytics
+  title: "Phân Tích Bán Lẻ"
+  description: "Báo cáo điều hành bán lẻ đa chiều: Tổng quan doanh thu, Bán hàng theo vùng miền & pháp nhân, Hiệu quả sản phẩm & Phân khúc khách hàng"
+spec:
+  color: "#509EE3"
+  pinned: true

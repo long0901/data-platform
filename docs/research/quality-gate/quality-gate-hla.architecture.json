@@ -1,0 +1,305 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Local Push Quality Gate — Shared PostgreSQL, Disposable Databases",
+    "output": "docs/research/quality-gate/quality-gate-hla.html",
+    "visual_preset": "blueprint",
+    "animation": "trace",
+    "quality_profile": "showcase",
+    "engineering_profile": "deployment-ownership",
+    "views": [
+      {
+        "id": "gate-flow",
+        "label": "Candidate gate",
+        "focus": [
+          "developer",
+          "hook",
+          "runner",
+          "mysql_fixture",
+          "postgres",
+          "quality_data"
+        ],
+        "note": "The hook validates the exact local SHA and the runner cleans only ledger-owned state."
+      },
+      {
+        "id": "database-isolation",
+        "label": "Database isolation",
+        "focus": [
+          "runner",
+          "postgres",
+          "protected_dbs",
+          "quality_data",
+          "quality_airflow"
+        ],
+        "note": "The existing PostgreSQL process is shared; quality roles access only run-specific databases."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "developer",
+      "type": "external",
+      "label": "Developer",
+      "sublabel": "candidate commit",
+      "pos": [
+        20,
+        200
+      ],
+      "size": [
+        125,
+        58
+      ],
+      "tag": "local"
+    },
+    {
+      "id": "hook",
+      "type": "security",
+      "label": "pre-push hook",
+      "sublabel": "exact ref SHA",
+      "pos": [
+        175,
+        200
+      ],
+      "size": [
+        140,
+        58
+      ],
+      "tag": "normal push"
+    },
+    {
+      "id": "runner",
+      "type": "backend",
+      "label": "Quality runner",
+      "sublabel": "scan · build · cleanup",
+      "pos": [
+        350,
+        200
+      ],
+      "size": [
+        170,
+        58
+      ],
+      "tag": "orchestrator"
+    },
+    {
+      "id": "mysql_fixture",
+      "type": "database",
+      "label": "MySQL fixture",
+      "sublabel": "seeded, temporary",
+      "pos": [
+        350,
+        350
+      ],
+      "size": [
+        170,
+        58
+      ],
+      "tag": "no host port"
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL 18",
+      "sublabel": "existing postgres service",
+      "pos": [
+        580,
+        200
+      ],
+      "size": [
+        175,
+        58
+      ],
+      "tag": "one process"
+    },
+    {
+      "id": "protected_dbs",
+      "type": "security",
+      "label": "Protected databases",
+      "sublabel": "postgres · dwh · airflow · metabase",
+      "pos": [
+        810,
+        35
+      ],
+      "size": [
+        230,
+        58
+      ],
+      "tag": "quality CONNECT denied"
+    },
+    {
+      "id": "quality_data",
+      "type": "database",
+      "label": "quality_data_run",
+      "sublabel": "DLT → raw → dbt build",
+      "pos": [
+        810,
+        200
+      ],
+      "size": [
+        190,
+        58
+      ],
+      "tag": "temporary"
+    },
+    {
+      "id": "quality_airflow",
+      "type": "database",
+      "label": "quality_airflow_run",
+      "sublabel": "Airflow metadata/import",
+      "pos": [
+        810,
+        350
+      ],
+      "size": [
+        190,
+        58
+      ],
+      "tag": "temporary"
+    },
+    {
+      "id": "workspace_e2e",
+      "type": "frontend",
+      "label": "Isolated API/Web E2E",
+      "sublabel": "ports 8110 / 3110",
+      "pos": [
+        580,
+        350
+      ],
+      "size": [
+        175,
+        58
+      ],
+      "tag": "browser watchdog"
+    },
+    {
+      "id": "evidence",
+      "type": "cloud",
+      "label": "Local evidence",
+      "sublabel": "reports · logs · screenshots",
+      "pos": [
+        1065,
+        200
+      ],
+      "size": [
+        180,
+        58
+      ],
+      "tag": "artifacts"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Developer workstation",
+      "wraps": [
+        "developer",
+        "hook",
+        "runner",
+        "mysql_fixture",
+        "postgres",
+        "protected_dbs",
+        "quality_data",
+        "quality_airflow",
+        "workspace_e2e",
+        "evidence"
+      ],
+      "pad": 20
+    },
+    {
+      "kind": "security-group",
+      "label": "PostgreSQL private access boundary",
+      "wraps": [
+        "postgres",
+        "protected_dbs",
+        "quality_data",
+        "quality_airflow"
+      ],
+      "pad": 16
+    },
+    {
+      "kind": "security-group",
+      "label": "Temporary fixture boundary",
+      "wraps": [
+        "mysql_fixture"
+      ],
+      "pad": 12
+    }
+  ],
+  "connections": [
+    {
+      "from": "developer",
+      "to": "hook",
+      "variant": "emphasis"
+    },
+    {
+      "from": "hook",
+      "to": "runner",
+      "variant": "emphasis"
+    },
+    {
+      "from": "runner",
+      "to": "mysql_fixture",
+      "label": "fixture network",
+      "labelAt": [
+        540,
+        305
+      ],
+      "route": "orthogonal-v",
+      "variant": "default"
+    },
+    {
+      "from": "runner",
+      "to": "postgres",
+      "label": "admin psql / TCP",
+      "labelAt": [
+        550,
+        285
+      ],
+      "variant": "security"
+    },
+    {
+      "from": "postgres",
+      "to": "protected_dbs",
+      "route": "orthogonal-v",
+      "variant": "security"
+    },
+    {
+      "from": "postgres",
+      "to": "quality_data",
+      "variant": "emphasis"
+    },
+    {
+      "from": "postgres",
+      "to": "quality_airflow",
+      "route": "orthogonal-v",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Shared service",
+      "items": [
+        "No second PostgreSQL image or service",
+        "DLT and dbt use a real PostgreSQL adapter"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Isolation",
+      "items": [
+        "Generated quality roles only; protected CONNECT denied",
+        "Ledger-validated cleanup removes only run-owned resources"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Evidence",
+      "items": [
+        "Static, build, dataflow, Airflow and browser results are local",
+        "Intentional git push --no-verify remains a platform bypass"
+      ]
+    }
+  ]
+}

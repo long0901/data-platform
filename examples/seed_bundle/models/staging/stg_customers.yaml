@@ -1,0 +1,14 @@
+kind: dbt_model
+version: 1
+metadata:
+  name: stg_customers
+spec:
+  layer: staging
+  sql: "select\n    customer_id,\n    name as customer_name,\n    country_code,\n\
+    \    updated_at\nfrom {{ source('raw', 'customers_navision') }}\n"
+  tests:
+    customer_id:
+      - not_null
+      - unique
+    customer_name:
+      - not_null

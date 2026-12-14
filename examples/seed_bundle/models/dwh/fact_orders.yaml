@@ -1,0 +1,18 @@
+kind: dbt_model
+version: 1
+metadata:
+  name: fact_orders
+spec:
+  layer: dwh
+  sql: "select\n    o.order_id,\n    c.customer_id,\n    c.country_code,\n    o.amount,\n\
+    \    o.status,\n    o.updated_at\nfrom {{ ref('stg_orders') }} o\nleft join {{\
+    \ ref('dim_customers') }} c\n    on o.customer_id = c.customer_id\n"
+  tests:
+    order_id:
+    - not_null
+    - unique
+    customer_id:
+    - relationships:
+        arguments:
+          to: ref('dim_customers')
+          field: customer_id

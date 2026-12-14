@@ -1,0 +1,465 @@
+name: archetype-dp
+
+x-logging: &default-logging
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "20m"
+      max-file: "5"
+
+x-airflow-common: &airflow-common
+  image: apache/airflow:3.3.1-python3.13
+  <<: *default-logging
+  environment:
+    # LocalExecutor: scheduler tự spawn task thành subprocess trực tiếp trong container.
+    # Lưu ý: task chạy TRONG container scheduler nên RAM của dlt/dbt tính vào cgroup
+    # của scheduler -> giữ PARALLELISM thấp và đặt mem_limit (xem airflow-scheduler).
+    &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: ${AIRFLOW_EXECUTOR:-LocalExecutor}
+    AIRFLOW__CORE__PARALLELISM: ${AIRFLOW_PARALLELISM:-4}
+    AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: ${AIRFLOW_MAX_ACTIVE_TASKS_PER_DAG:-4}
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api-server:8080/execution/
+    AIRFLOW__API__WORKERS: '1'
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_SECRET_KEY:?AIRFLOW_SECRET_KEY required in .env}
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow_user:${AIRFLOW_DB_PASSWORD:?AIRFLOW_DB_PASSWORD required in .env}@postgres/airflow
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?AIRFLOW_FERNET_KEY required in .env}
+    AIRFLOW__API__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?AIRFLOW_SECRET_KEY required in .env}
+    DESTINATION__POSTGRES__CREDENTIALS__DRIVERNAME: postgresql+psycopg2
+    DESTINATION__POSTGRES__CREDENTIALS__HOST: postgres
+    DESTINATION__POSTGRES__CREDENTIALS__PORT: '5432'
+    DESTINATION__POSTGRES__CREDENTIALS__DATABASE: dwh
+    DESTINATION__POSTGRES__CREDENTIALS__USERNAME: dlt_user
+    DESTINATION__POSTGRES__CREDENTIALS__PASSWORD: ${DLT_DB_PASSWORD:?DLT_DB_PASSWORD required in .env}
+    DBT_PG_HOST: postgres
+    DBT_PG_PORT: '5432'
+    DBT_PG_DATABASE: dwh
+    DBT_PG_USER: dbt_user
+    DBT_PG_PASSWORD: ${DBT_DB_PASSWORD:?DBT_DB_PASSWORD required in .env}
+    DBT_PROFILES_DIR: /opt/dbt
+    AIRFLOW__METRICS__STATSD_ON: '${AIRFLOW__METRICS__STATSD_ON:-false}'
+    AIRFLOW__METRICS__STATSD_HOST: statsd-exporter
+    AIRFLOW__METRICS__STATSD_PORT: '8125'
+    AIRFLOW__METRICS__STATSD_PREFIX: airflow
+  volumes:
+    # KHÔNG đổi AIRFLOW__CORE__DAGS_FOLDER (vẫn /opt/airflow/dags) — đổi giá trị này từng
+    # làm daily_elt biến mất. DAG compiled vào Airflow qua 1 symlink CỐ ĐỊNH đặt sẵn trong
+    # git: backend/airflow/dags/platform -> /opt/platform/workspace/current/build/dags.
+    # dag-processor scan DAGS_FOLDER theo followlinks=True nên tự thấy nhánh này.
+    - ./backend/airflow/dags:/opt/airflow/dags
+    - airflow_logs:/opt/airflow/logs
+    - ./backend/config:/opt/airflow/config
+    # Mount THƯ MỤC ./workspace, KHÔNG mount thẳng workspace/current: nếu Docker tự tạo
+    # "current" như 1 thư mục thật (bind-mount target không tồn tại trước lúc up), lần
+    # activate_version() đầu tiên sẽ chết với IsADirectoryError khi os.replace() cố thay
+    # "current" (đang là dir thật do Docker tạo) bằng symlink.
+    - ./workspace:/opt/platform/workspace
+  networks:
+    - airflow-net
+  restart: unless-stopped
+
+# Mọi thứ cần để THỰC THI task (dlt + dbt): image tự build (có duckdb/pymssql/pymysql),
+# credentials registry, và mount dlt/dbt/landing/dlt_state cho airflow-scheduler.
+x-airflow-task-runtime: &airflow-task-runtime
+  image: archetype/airflow:3.3.1-python3.13-worker
+  build:
+    context: .
+    dockerfile: Dockerfile
+    target: worker
+  environment:
+    <<: *airflow-common-env
+    PYTHONPATH: /opt/dlt
+    LANDING_DIR: /opt/landing
+    LOAD__AUTO_ABORT_ON_TERMINAL_ERROR: "true"
+  # Connections Registry (Secret-by-Reference): credentials thật chỉ nạp ở đây.
+  env_file:
+    - path: ./platform-connections.env
+      required: false
+  volumes:
+    - ./backend/dlt:/opt/dlt
+    - ./backend/dbt:/opt/dbt
+    - ./backend/airflow/dags:/opt/airflow/dags
+    - airflow_logs:/opt/airflow/logs
+    - ./backend/config:/opt/airflow/config
+    # Task 14 addendum §G: state dlt (incremental cursor) — dlt ghi state.json
+    # (high-water mark cho merge/incremental load) ở /home/airflow/.dlt.
+    - dlt_state:/home/airflow/.dlt
+    - ./workspace:/opt/platform/workspace
+    - landing_data:/opt/landing
+
+services:
+  postgres:
+    build: ./backend/postgres
+    image: archetype-postgres:18-pgvector0.8.6
+    <<: *default-logging
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required in .env}
+      POSTGRES_DB: postgres
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?AIRFLOW_DB_PASSWORD required in .env}
+      DLT_DB_PASSWORD: ${DLT_DB_PASSWORD:?DLT_DB_PASSWORD required in .env}
+      DBT_DB_PASSWORD: ${DBT_DB_PASSWORD:?DBT_DB_PASSWORD required in .env}
+      BI_DB_PASSWORD: ${BI_DB_PASSWORD:?BI_DB_PASSWORD required in .env}
+      PLATFORM_DB_PASSWORD: ${PLATFORM_DB_PASSWORD:?PLATFORM_DB_PASSWORD required in .env}
+    volumes:
+      - pg_data:/var/lib/postgresql
+      - ./backend/postgres/init:/docker-entrypoint-initdb.d:ro
+    # Chỉ bind loopback cho local venv/tests/DBeaver. Không mở ra 0.0.0.0.
+    ports:
+      - "127.0.0.1:${POSTGRES_DEV_PORT:-15432}:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    stop_grace_period: 60s
+    mem_limit: ${POSTGRES_MEM_LIMIT:-1024m}
+    cpus: ${POSTGRES_CPUS:-0.75}
+    networks:
+      - airflow-net
+    restart: unless-stopped
+
+  airflow-init:
+    <<: *airflow-common
+    command: version
+    environment:
+      <<: *airflow-common-env
+      _AIRFLOW_DB_MIGRATE: 'true'
+      _AIRFLOW_WWW_USER_CREATE: 'true'
+      _AIRFLOW_WWW_USER_USERNAME: "${AIRFLOW_ADMIN_USER:-admin}"
+      _AIRFLOW_WWW_USER_PASSWORD: "${AIRFLOW_ADMIN_PASSWORD:?AIRFLOW_ADMIN_PASSWORD required in .env}"
+      _AIRFLOW_WWW_USER_FIRSTNAME: Admin
+      _AIRFLOW_WWW_USER_LASTNAME: User
+      _AIRFLOW_WWW_USER_EMAIL: admin@example.com
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes: []
+    restart: "no"
+
+  # Named volume mới được Docker tạo với owner root. dlt chạy bằng user airflow
+  # (uid 50000), nên cần khởi tạo ownership trước khi scheduler nhận task đầu tiên.
+  dlt-state-init:
+    image: alpine:3.24.1
+    user: "0:0"
+    command: [ "sh", "-ec", "mkdir -p /state/pipelines && chown -R 50000:0 /state" ]
+    volumes:
+      - dlt_state:/state
+    restart: "no"
+
+  airflow-api-server:
+    <<: *airflow-common
+    command: airflow api-server
+    mem_limit: ${AIRFLOW_API_SERVER_MEM_LIMIT:-512m}
+    cpus: ${AIRFLOW_API_SERVER_CPUS:-0.50}
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:${AIRFLOW_UI_PORT:-8080}:8080"
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -sf http://localhost:8080/api/v2/monitor/health || exit 1" ]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    # task-runtime ĐẶT TRƯỚC airflow-common: trong YAML merge, anchor đứng trước thắng —
+    # cần image archetype/airflow:worker và environment/volumes của nó, không phải bản
+    # apache/airflow:3.3.1-python3.13 trơn ở airflow-common.
+    <<: [*airflow-task-runtime, *airflow-common]
+    command: airflow scheduler
+    # Dưới LocalExecutor task chạy TRONG container này: một task dlt ngốn RAM sẽ bị OOM
+    # killer nhắm vào scheduler = bộ não orchestration. mem_limit khoanh vùng thiệt hại,
+    # và PARALLELISM=4 (xem airflow-common-env) chặn 32 task đồng thời theo mặc định.
+    mem_limit: ${AIRFLOW_SCHEDULER_MEM_LIMIT:-2048m}
+    cpus: ${AIRFLOW_SCHEDULER_CPUS:-1.00}
+    stop_grace_period: 120s
+    healthcheck:
+      test: [ "CMD-SHELL", "airflow jobs check --job-type SchedulerJob --local || exit 1" ]
+      interval: 30s
+      # Lần kiểm tra đầu trên metadata DB mới có thể vượt 10 giây dù job vẫn sống.
+      timeout: 30s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      dlt-state-init:
+        condition: service_completed_successfully
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: airflow dag-processor
+    mem_limit: ${AIRFLOW_DAG_PROCESSOR_MEM_LIMIT:-512m}
+    cpus: ${AIRFLOW_DAG_PROCESSOR_CPUS:-0.50}
+    environment:
+      <<: *airflow-common-env
+      # Mặc định dag-processor re-parse mỗi file khoảng 30s+ — tune xuống 10s để DAG mới
+      # apply qua platform-api xuất hiện trong `airflow dags list` nhanh hơn.
+      AIRFLOW__DAG_PROCESSOR__MIN_FILE_PROCESS_INTERVAL: "10"
+      AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "10"
+    healthcheck:
+      test: [ "CMD-SHELL", "airflow jobs check --job-type DagProcessorJob --local || exit 1" ]
+      interval: 30s
+      timeout: 30s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-triggerer:
+    <<: *airflow-common
+    command: airflow triggerer
+    profiles: [ "triggerer" ]
+    healthcheck:
+      test: [ "CMD-SHELL", "airflow jobs check --job-type TriggererJob --local || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  platform-api:
+    image: archetype/platform-api:0.2.0
+    build:
+      context: .
+      dockerfile: backend/platform/Dockerfile
+    init: true
+    <<: *default-logging
+    environment:
+      PLATFORM_WORKSPACE_DIR: /opt/platform/workspace
+      PLATFORM_LANDING_DIR: /opt/landing
+      PLATFORM_AIRFLOW_API_URL: http://airflow-api-server:8080
+      PLATFORM_AIRFLOW_USERNAME: ${PLATFORM_AIRFLOW_USERNAME:-${AIRFLOW_ADMIN_USER:-admin}}
+      PLATFORM_AIRFLOW_PASSWORD: ${PLATFORM_AIRFLOW_PASSWORD:-${AIRFLOW_ADMIN_PASSWORD:?AIRFLOW_ADMIN_PASSWORD required in .env}}
+      PLATFORM_API_TOKEN: ${PLATFORM_API_TOKEN:-}
+      PLATFORM_CONNECTION_NAMES: ${PLATFORM_CONNECTION_NAMES:-}
+      PLATFORM_PG_HOST: postgres
+      PLATFORM_PG_PORT: "5432"
+      PLATFORM_PG_DATABASE: dwh
+      PLATFORM_PG_USERNAME: platform_user
+      PLATFORM_PG_PASSWORD: ${PLATFORM_DB_PASSWORD:?PLATFORM_DB_PASSWORD required in .env}
+    volumes:
+      - ./workspace:/opt/platform/workspace
+      - landing_data:/opt/landing
+      - ./backend/platform/app:/srv/app
+      - ./backend/platform/tests:/srv/tests
+      - ./backend/airflow/dags:/opt/airflow/dags:ro
+      - ./backend/dbt:/opt/dbt:ro
+      - /etc/ssl/certs:/etc/ssl/certs:ro
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:${PLATFORM_API_PORT:-8010}:8000"
+    networks:
+      - airflow-net
+    healthcheck:
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import os,urllib.request as u; r=u.Request('http://127.0.0.1:8000/api/health', headers={'X-API-Token': os.environ.get('PLATFORM_API_TOKEN','')}); u.urlopen(r, timeout=5)"
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
+    depends_on:
+      airflow-api-server:
+        condition: service_healthy
+    mem_limit: ${PLATFORM_API_MEM_LIMIT:-512m}
+    cpus: ${PLATFORM_API_CPUS:-0.50}
+    restart: unless-stopped
+
+  platform-web:
+    image: archetype/platform-web:0.2.0
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    init: true
+    <<: *default-logging
+    environment:
+      PLATFORM_API_URL: http://platform-api:8000
+      PLATFORM_API_TOKEN: ${PLATFORM_API_TOKEN:-}
+      NEXT_PUBLIC_METABASE_URL: ${NEXT_PUBLIC_METABASE_URL:-http://localhost:3020}
+      NEXT_PUBLIC_GRAFANA_URL: ${NEXT_PUBLIC_GRAFANA_URL:-http://localhost:3030}
+      NEXT_PUBLIC_AIRFLOW_UI_URL: ${NEXT_PUBLIC_AIRFLOW_UI_URL:-http://localhost:8080}
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:${PLATFORM_WEB_PORT:-3010}:3000"
+    networks:
+      - airflow-net
+    healthcheck:
+      test:
+        - "CMD-SHELL"
+        - "node -e \"fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    depends_on:
+      platform-api:
+        condition: service_healthy
+    mem_limit: ${PLATFORM_WEB_MEM_LIMIT:-1024m}
+    cpus: ${PLATFORM_WEB_CPUS:-1.50}
+    restart: unless-stopped
+
+  demo-seeder:
+    build:
+      context: .
+      dockerfile: backend/demo-seeder/Dockerfile
+    environment:
+      PLATFORM_API_URL: http://platform-api:8000
+      PLATFORM_API_TOKEN: ${PLATFORM_API_TOKEN:-}
+      DEMO_SEED_MODE: ${DEMO_SEED_MODE:-if_empty}
+    volumes:
+      - ./examples:/opt/platform/examples:ro
+      - ./workspace:/opt/platform/workspace
+      - landing_data:/opt/landing
+    depends_on:
+      platform-api:
+        condition: service_healthy
+    networks:
+      - airflow-net
+    restart: "no"
+
+  metabase:
+    image: metabase/metabase:v0.63.17
+    container_name: archetype-dp-metabase-1
+    <<: *default-logging
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase
+      MB_DB_PORT: "5432"
+      MB_DB_USER: postgres
+      MB_DB_PASS: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required in .env}
+      MB_DB_HOST: postgres
+      MB_JETTY_PORT: "3000"
+      MB_JETTY_HOST: "0.0.0.0"
+      # Metabase 0.63 otherwise tự suy ra heap ~25% cgroup (247MB) và OOM lúc
+      # load PostgreSQL driver. Giữ heap cố định đủ cho metadata sync/dashboard.
+      JAVA_OPTS: ${METABASE_JAVA_OPTS:--Xms256m -Xmx768m}
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:${METABASE_PORT:-3020}:3000"
+    networks:
+      - airflow-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: ${METABASE_MEM_LIMIT:-1024m}
+    cpus: ${METABASE_CPUS:-0.75}
+    restart: unless-stopped
+
+  # ==============================================================================
+  # OBSERVABILITY & MONITORING (Profile: monitoring)
+  # ==============================================================================
+  prometheus:
+    image: prom/prometheus:v3.13.3
+    container_name: archetype-dp-prometheus
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - airflow-net
+    mem_limit: ${PROMETHEUS_MEM_LIMIT:-512m}
+    cpus: ${PROMETHEUS_CPUS:-0.50}
+
+  loki:
+    image: grafana/loki:3.7.7
+    container_name: archetype-dp-loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./monitoring/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    networks:
+      - airflow-net
+    mem_limit: ${LOKI_MEM_LIMIT:-384m}
+    cpus: ${LOKI_CPUS:-0.35}
+
+  alloy:
+    image: grafana/alloy:v1.19.2
+    container_name: archetype-dp-alloy
+    restart: unless-stopped
+    command: run --server.http.listen-addr=0.0.0.0:12345 /etc/alloy/config.alloy
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - airflow_logs:/opt/airflow/logs:ro
+      - alloy_positions:/var/lib/alloy
+    networks:
+      - airflow-net
+    mem_limit: ${ALLOY_MEM_LIMIT:-256m}
+    cpus: ${ALLOY_CPUS:-0.50}
+
+  grafana:
+    image: grafana/grafana:13.2.1
+    container_name: archetype-dp-grafana
+    restart: unless-stopped
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:${GRAFANA_PORT:-3030}:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD required in .env}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    networks:
+      - airflow-net
+    mem_limit: ${GRAFANA_MEM_LIMIT:-256m}
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.20.1
+    container_name: archetype-dp-postgres-exporter
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: "postgresql://monitoring_user:${MONITORING_DB_PASSWORD:?MONITORING_DB_PASSWORD required in .env}@postgres:5432/dwh?sslmode=disable"
+    networks:
+      - airflow-net
+    mem_limit: 128m
+
+  statsd-exporter:
+    image: prom/statsd-exporter:v0.31.0
+    container_name: archetype-dp-statsd-exporter
+    restart: unless-stopped
+    networks:
+      - airflow-net
+    mem_limit: 128m
+
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.60.5
+    container_name: archetype-dp-cadvisor
+    restart: unless-stopped
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks:
+      - airflow-net
+    mem_limit: 128m
+
+networks:
+  airflow-net:
+    driver: bridge
+
+volumes:
+  pg_data:
+  airflow_logs:
+  dlt_state:
+  landing_data:
+  prometheus_data:
+  loki_data:
+  grafana_data:
+  alloy_positions:

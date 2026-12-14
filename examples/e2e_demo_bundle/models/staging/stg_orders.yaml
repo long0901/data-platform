@@ -1,0 +1,25 @@
+kind: dbt_model
+version: 1
+metadata:
+  name: stg_orders
+spec:
+  layer: staging
+  tags:
+    - sales
+  sql: |
+    select
+      order_id,
+      customer_id,
+      amount,
+      status,
+      ordered_at,
+      updated_at
+    from {{ source('raw', 'orders') }}
+  tests:
+    order_id:
+      - not_null
+      - unique
+    customer_id:
+      - not_null
+    amount:
+      - not_null

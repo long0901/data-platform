@@ -1,0 +1,93 @@
+# env & secrets
+.env
+.env.*
+!.env.example
+!.env.resources.example
+.env.resources
+platform-connections.env
+platform-connections.env.*
+!platform-connections.env.example
+*.local
+secrets.toml
+backend/dlt/.dlt/secrets.toml
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# dbt
+backend/dbt/logs/
+backend/dbt/target/
+backend/dbt/.user.yml
+target/
+logs/
+
+# airflow
+backend/airflow/logs/
+backend/config/airflow.cfg
+outputs/
+inputs/
+
+# backups & temp
+backups/
+*.log
+
+# platform workspace (versions/current symlink, history.json) — Task 12, runtime state
+# tương tự pg_data/airflow_logs (Docker named volume), không commit qua git.
+# PHẢI neo "/" ở đầu (root-relative): "workspace/" không neo sẽ match MỌI thư mục tên
+# "workspace" ở bất kỳ độ sâu nào — kể cả frontend/src/app/workspace/ (route Next.js có
+# thật, đã tracked) -> mọi file MỚI thêm vào route đó sau này sẽ bị git bỏ qua âm thầm,
+# không cảnh báo (review Task 12, Important 1).
+/workspace/
+/landing/
+
+# frontend (Next.js)
+frontend/node_modules/
+frontend/.next/
+frontend/*.tsbuildinfo
+frontend/test-results/
+# Monaco core asset sinh ra từ node_modules/monaco-editor bằng
+# scripts/copy-monaco-assets.mjs (postinstall/predev/prebuild) — Task 18
+frontend/public/monaco/
+node_modules/
+.next/
+.eslintcache
+scratch/
+/docs/e2e-evidence/
+/artifacts/e2e/
+/scripts/*
+!/scripts/run-workspace-e2e.sh
+
+# CI / GitHub (không dùng) — dự án chạy local (WSL + docker compose), commit local làm
+# backup, không push tự động.
+# Chạy test: cd backend/platform && .venv/bin/python -m pytest tests/ -q
+# (KHÔNG chạy được bằng `docker compose exec platform-api pytest tests/` — image chỉ
+#  COPY app/, thư mục tests/ không có trong container.)
+.github/
+
+# Agent & local tooling state
+.superpowers/
+
+# Local quality-gate runtime state
+.quality/artifacts/
+.quality/cache/
+.quality/state/
+.quality/worktrees/
+
+# IDE & OS temporary files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.tmp
+
+# Test coverage
+coverage/
+.coverage
+htmlcov/

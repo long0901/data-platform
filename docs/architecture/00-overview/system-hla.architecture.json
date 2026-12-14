@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Architype Platform HLA & Docker Topology",
+    "output": "system-hla.architecture.html",
+    "quality_profile": "showcase",
+    "views": [
+      { "id": "primary-flow", "label": "Full Control & Data Path", "focus": ["browser", "frontend", "platform_api", "airflow_scheduler", "postgres_dwh"], "note": "Follow user interactions from UI through Control Plane down to PostgreSQL." },
+      { "id": "declarative-plane", "label": "Declarative Workspace Plane", "focus": ["frontend", "platform_api", "workspace_vol"], "note": "Isolate the Terraform-like Plan/Apply workspace engine." },
+      { "id": "data-pipeline", "label": "ETL/ELT Execution Runtime", "focus": ["airflow_scheduler", "dlt_engine", "dbt_engine", "postgres_dwh", "metabase"], "note": "Inspect dlt ingestion, dbt 4-layer transformation, and BI serving." }
+    ]
+  },
+  "components": [
+    { "id": "browser", "type": "external", "label": "Web Browser", "sublabel": "Operator / User", "pos": [40, 240], "size": [130, 60] },
+    { "id": "frontend", "type": "frontend", "label": "Platform Web UI", "sublabel": "Next.js 16 :3010", "pos": [230, 240], "size": [150, 60], "tag": "App Router" },
+    { "id": "platform_api", "type": "backend", "label": "Control Plane API", "sublabel": "FastAPI :8010", "pos": [440, 240], "size": [170, 64], "tag": "Plan / Apply / Diff" },
+    { "id": "workspace_vol", "type": "cloud", "label": "Workspace Storage", "sublabel": "./workspace bind", "pos": [440, 80], "size": [170, 60], "tag": "atomic symlinks" },
+    { "id": "airflow_scheduler", "type": "backend", "label": "Airflow Scheduler", "sublabel": "Airflow 3.3 :8080", "pos": [680, 240], "size": [170, 64], "tag": "LocalExecutor" },
+    { "id": "postgres_airflow", "type": "database", "label": "Airflow Metadata DB", "sublabel": "Postgres (db: airflow)", "pos": [680, 80], "size": [170, 60], "tag": "airflow_user" },
+    { "id": "dlt_engine", "type": "backend", "label": "dlt Ingestion", "sublabel": "v1.30 Task SDK", "pos": [680, 400], "size": [170, 60], "tag": "dlt_user -> raw" },
+    { "id": "postgres_dwh", "type": "database", "label": "Data Warehouse", "sublabel": "Postgres 18 (db: dwh)", "pos": [920, 240], "size": [170, 64], "tag": "4-Layer Schemas" },
+    { "id": "dbt_engine", "type": "backend", "label": "dbt Transformation", "sublabel": "v1.11 Core Runner", "pos": [920, 400], "size": [170, 60], "tag": "dbt_user -> mart" },
+    { "id": "metabase", "type": "frontend", "label": "Metabase BI", "sublabel": "Port :3000", "pos": [920, 80], "size": [170, 60], "tag": "bi_user (RO)" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Docker Compose Stack (Bridge Network: dwh-net)", "wraps": ["frontend", "platform_api", "airflow_scheduler", "postgres_dwh", "postgres_airflow", "dlt_engine", "dbt_engine", "metabase"] },
+    { "kind": "security-group", "label": "Host Filesystem Mount", "wraps": ["workspace_vol"] }
+  ],
+  "connections": [
+    { "id": "browser-to-ui", "from": "browser", "to": "frontend", "label": "HTTP :3010", "variant": "emphasis" },
+    { "id": "ui-to-api", "from": "frontend", "to": "platform_api", "label": "REST /api", "variant": "emphasis" },
+    { "id": "api-to-workspace", "from": "platform_api", "to": "workspace_vol", "label": "symlink / bundle", "fromSide": "top", "toSide": "bottom" },
+    { "id": "api-to-airflow", "from": "platform_api", "to": "airflow_scheduler", "label": "trigger DAG", "variant": "emphasis" },
+    { "id": "airflow-to-meta", "from": "airflow_scheduler", "to": "postgres_airflow", "label": "state sync", "fromSide": "top", "toSide": "bottom" },
+    { "id": "airflow-to-dlt", "from": "airflow_scheduler", "to": "dlt_engine", "label": "spawn task", "fromSide": "bottom", "toSide": "top", "labelDy": 30 },
+    { "id": "dlt-to-dbt", "from": "dlt_engine", "to": "dbt_engine", "label": "all_done", "variant": "emphasis" },
+    { "id": "dlt-to-dwh", "from": "dlt_engine", "to": "postgres_dwh", "label": "write raw", "fromSide": "top", "toSide": "bottom" },
+    { "id": "dbt-to-dwh", "from": "dbt_engine", "to": "postgres_dwh", "label": "build models", "fromSide": "top", "toSide": "bottom" },
+    { "id": "metabase-to-dwh", "from": "metabase", "to": "postgres_dwh", "label": "query mart", "fromSide": "bottom", "toSide": "top", "labelDy": 30 }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Control Plane & UI", "items": ["Next.js 16 Web UI connects to FastAPI Control Plane", "Declarative bundle engine manages atomic versions symlink"] },
+    { "dot": "emerald", "title": "Task Runtime", "items": ["Airflow 3 LocalExecutor runs dlt and dbt directly in scheduler container", "Zero Redis/Celery queue overhead"] },
+    { "dot": "violet", "title": "PostgreSQL 18 Isolation", "items": ["1 instance hosting isolated dwh and airflow databases", "4 distinct roles enforcing least privilege by layer"] }
+  ]
+}

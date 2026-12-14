@@ -1,0 +1,15 @@
+kind: metabase_question
+version: 1
+metadata:
+  name: chart_entity_revenue_share
+  title: "Tỷ Trọng Doanh Thu Theo Pháp Nhân / Chi Nhánh"
+  collection: retail_analytics
+
+spec:
+  display: pie
+  model_ref: mart_regional_sales
+  query: |
+    SELECT entity_code, sum(gross_revenue) AS revenue
+    FROM {{ ref('mart_regional_sales') }}
+    GROUP BY 1
+    ORDER BY revenue DESC

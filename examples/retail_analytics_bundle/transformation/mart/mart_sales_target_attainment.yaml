@@ -1,0 +1,26 @@
+kind: dbt_model
+version: 1
+metadata:
+  name: mart_sales_target_attainment
+  description: "Actual regional revenue versus targets uploaded through DLT."
+spec:
+  layer: mart
+  materialized: table
+  rls: true
+  sql: |
+    with actuals as (
+      select order_date, entity_code, region, sum(line_revenue)::numeric(18,2) as actual_revenue_vnd
+      from {{ ref('fct_order_items') }}
+      where order_status = 'completed'
+      group by 1,2,3
+    )
+    select t.order_date, t.entity_code, t.region, t.target_vnd,
+      coalesce(a.actual_revenue_vnd, 0)::numeric(18,2) as actual_revenue_vnd,
+      round(100.0 * coalesce(a.actual_revenue_vnd, 0) / nullif(t.target_vnd, 0), 2) as attainment_rate_pct
+    from {{ ref('fct_sales_targets') }} t
+    left join actuals a using (order_date, entity_code, region)
+  tests:
+    order_date: [not_null]
+    entity_code: [not_null]
+  indexes:
+    - columns: [order_date, entity_code]

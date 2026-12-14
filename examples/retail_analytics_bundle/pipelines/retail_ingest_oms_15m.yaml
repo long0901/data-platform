@@ -1,0 +1,19 @@
+kind: dag
+version: 1
+
+metadata:
+  name: retail_ingest_oms_15m
+  description: "OMS ingestion every 15 minutes; transforms are scheduled separately."
+
+spec:
+  schedule: '*/15 * * * *'
+  start_date: '2026-06-01'
+  catchup: false
+  dlt_sources:
+    - mysql_orders
+    - mysql_order_items
+    - mysql_payments
+  no_dbt: true
+  notify:
+    type: log
+    message: 'OMS raw data refreshed'

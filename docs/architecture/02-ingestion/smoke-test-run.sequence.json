@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Smoke Test Run & Sample Preview Flow",
+    "output": "smoke-test-run.sequence.html",
+    "viewBox": [920, 800],
+    "animation": "trace",
+    "quality_profile": "showcase",
+    "views": [
+      { "id": "trigger-phase", "label": "Trigger Phase", "focus": ["user", "web", "api", "airflow"], "note": "Initiate test run with isolated parameters." },
+      { "id": "ingest-and-clean", "label": "Isolated Load & Cleanup", "focus": ["airflow", "dlt", "pg", "api"], "note": "Ingest 100 rows to raw_smoke, fetch preview, and wipe temp directory." }
+    ]
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "Developer", "sublabel": "Browser" },
+    { "id": "web", "type": "frontend", "label": "UI Drawer", "sublabel": "Next.js 16" },
+    { "id": "api", "type": "backend", "label": "Platform API", "sublabel": "FastAPI" },
+    { "id": "airflow", "type": "backend", "label": "Airflow Task", "sublabel": "adhoc_ingest" },
+    { "id": "dlt", "type": "backend", "label": "dlt Runner", "sublabel": "pipelines_dir" },
+    { "id": "pg", "type": "database", "label": "Postgres", "sublabel": "raw_smoke" }
+  ],
+  "segments": [
+    { "from": 150, "to": 330, "label": "1. Trigger & Task Dispatch" },
+    { "from": 350, "to": 520, "label": "2. Isolated Ingestion" },
+    { "from": 540, "to": 700, "label": "3. Sample Query & Cleanup" }
+  ],
+  "messages": [
+    { "id": "click-test", "from": "user", "to": "web", "y": 175, "label": "Click Test Run", "variant": "default" },
+    { "id": "post-test", "from": "web", "to": "api", "y": 208, "label": "POST /api/test-run", "variant": "emphasis" },
+    { "id": "init-tmp", "from": "api", "to": "dlt", "y": 240, "label": "Create temp pipelines_dir", "variant": "dashed" },
+    { "id": "trigger-dag", "from": "api", "to": "airflow", "y": 272, "label": "Trigger adhoc_ingest", "variant": "emphasis" },
+    { "id": "exec-dlt", "from": "airflow", "to": "dlt", "y": 305, "label": "Run dlt pipeline (limit=100)", "variant": "default" },
+    { "id": "extract-load", "from": "dlt", "to": "pg", "y": 355, "label": "Load to schema raw_smoke", "variant": "security" },
+    { "id": "load-done", "from": "pg", "to": "dlt", "y": 390, "label": "Package loaded (100 rows)", "variant": "return" },
+    { "id": "dag-success", "from": "dlt", "to": "airflow", "y": 425, "label": "Task success", "variant": "return" },
+    { "id": "airflow-resp", "from": "airflow", "to": "api", "y": 460, "label": "Execution completed", "variant": "return" },
+    { "id": "query-sample", "from": "api", "to": "pg", "y": 510, "label": "SELECT sample LIMIT 10", "variant": "default" },
+    { "id": "sample-rows", "from": "pg", "to": "api", "y": 545, "label": "Return preview rows", "variant": "return" },
+    { "id": "cleanup-tmp", "from": "api", "to": "dlt", "y": 585, "label": "shutil.rmtree(temp_dir)", "variant": "security" },
+    { "id": "render-sample", "from": "api", "to": "web", "y": 625, "label": "200 JSON: sample data", "variant": "return" },
+    { "id": "show-ui", "from": "web", "to": "user", "y": 665, "label": "Render preview table", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "web", "from": 175, "to": 670, "type": "frontend" },
+    { "participant": "api", "from": 208, "to": 630, "type": "backend" },
+    { "participant": "airflow", "from": 270, "to": 465, "type": "backend" },
+    { "participant": "dlt", "from": 240, "to": 590, "type": "backend" },
+    { "participant": "pg", "from": 350, "to": 550, "type": "database" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Zero-Pollution Test", "items": ["Smoke test operates in a private temporary directory", "Cleans up automatically to avoid pending package pollution"] },
+    { "dot": "rose", "title": "Strict Schema Separation", "items": ["All test data is confined to raw_smoke schema", "Production raw tables remain untouched and pristine"] },
+    { "dot": "cyan", "title": "Immediate Verification", "items": ["Returns first 10 rows and inferred column types to UI", "Instant feedback on connection and ingestion health"] }
+  ]
+}

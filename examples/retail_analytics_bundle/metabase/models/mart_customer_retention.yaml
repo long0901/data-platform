@@ -1,0 +1,11 @@
+kind: metabase_model
+version: 1
+metadata:
+  name: mart_customer_retention
+  title: "Phân Khúc & Giá Trị Khách Hàng (Mart)"
+  collection: retail_analytics
+  description: "Phân khúc khách hàng mới vs quay lại, giá trị vòng đời khách hàng (LTV)"
+spec:
+  ref: mart_customer_retention
+  pinned: true
+  position: 4

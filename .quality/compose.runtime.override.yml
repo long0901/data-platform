@@ -1,0 +1,17 @@
+services:
+  postgres:
+    ports: !reset []
+    restart: "no"
+  airflow-init:
+    restart: "no"
+  dlt-state-init:
+    restart: "no"
+  airflow-api-server:
+    ports: !reset []
+    restart: "no"
+  airflow-scheduler:
+    ports: !reset []
+    restart: "no"
+  platform-api:
+    ports: !reset []
+    restart: "no"

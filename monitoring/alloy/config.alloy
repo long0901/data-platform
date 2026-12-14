@@ -1,0 +1,54 @@
+// Grafana Alloy Configuration for Data Platform
+
+// 1. Loki Write Endpoint
+loki.write "local_loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// 2. Discover Docker Containers
+discovery.docker "docker_containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// 3. Relabel Docker Container Labels
+discovery.relabel "docker_logs" {
+  targets = discovery.docker.docker_containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/?(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    target_label = "environment"
+    replacement  = "dev"
+  }
+}
+
+// 4. Source Docker Logs
+loki.source.docker "docker_logs" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.docker_logs.output
+  forward_to = [loki.process.sanitize_logs.receiver]
+}
+
+// 5. Source Airflow Task Logs: Handled directly via Docker socket in loki.source.docker
+// (Removed redundant local.file_match on /opt/airflow/logs/**/*.log to eliminate 505GB disk I/O thrashing)
+
+// 6. Sanitize Logs (Redact passwords and secrets before pushing to Loki)
+loki.process "sanitize_logs" {
+  stage.replace {
+    expression = "(?i)(password|secret|token|api_key)\\s*[:=]\\s*['\"][^'\"]+['\"]"
+    replace    = "$1=\"[REDACTED]\""
+  }
+
+  forward_to = [loki.write.local_loki.receiver]
+}

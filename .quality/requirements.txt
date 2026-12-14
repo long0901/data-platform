@@ -1,0 +1,4 @@
+# Developer-only type-check dependencies. Never install this file in runtime images.
+mypy==1.18.2
+types-PyYAML==6.0.12.20260906
+types-requests==2.33.0.20260906

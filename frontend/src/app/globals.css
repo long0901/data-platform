@@ -1,0 +1,194 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Layer 1 — Primitives */
+    --blue-50: #eff6ff;
+    --blue-100: #dbeafe;
+    --blue-600: #2563eb;
+    --blue-700: #1d4ed8;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-500: #6b7280;
+    --gray-700: #374151;
+    --gray-900: #111827;
+    --red-50: #fef2f2;
+    --red-600: #dc2626;
+    --red-700: #b91c1c;
+    --green-50: #f0fdf4;
+    --green-600: #16a34a;
+    --amber-50: #fffbeb;
+    --amber-600: #d97706;
+    --purple-50: #f5f3ff;
+    --purple-600: #7c3aed;
+
+    --color-bg: var(--gray-50);
+    --color-bg-app: #f8fafc;
+    --color-surface: #ffffff;
+    --color-surface-hover: #f9fafb;
+    --color-surface-light: #f3f4f6;
+    --color-surface-subtle: #f8fafc;
+    --color-border: var(--gray-200);
+    --color-border-subtle: #f1f5f9;
+    --color-text-primary: var(--gray-900);
+    --color-text-secondary: var(--gray-500);
+    --color-text-disabled: #9ca3af;
+    --color-text-muted: #64748b;
+    --color-text-tertiary: #64748b;
+
+    --color-primary: var(--blue-600);
+    --color-primary-hover: var(--blue-700);
+    --color-primary-light: #eff6ff;
+    --color-primary-border: #bfdbfe;
+    --color-brand: var(--blue-600);
+    --color-info-text: #0369a1;
+    --color-danger: var(--red-600);
+    --color-danger-hover: var(--red-700);
+    --color-danger-light: #fef2f2;
+    --color-danger-border: #fecaca;
+    --color-success: var(--green-600);
+    --color-success-light: #ecfdf5;
+    --color-success-border: #a7f3d0;
+    --color-warning: var(--amber-600);
+    --color-warning-light: #fef3c7;
+    --color-warning-border: #fde68a;
+    --color-warning-dark: #92400e;
+    --color-info-light: #e0f2fe;
+    --color-info-dark: #075985;
+    --color-accent-purple: var(--purple-600);
+    --color-accent-purple-light: var(--purple-50);
+    --color-focus-ring: var(--blue-600);
+
+    /* Typography tokens — shared UI contract */
+    --font-family-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --text-xs: 12px;
+    --text-sm: 13px;
+    --text-md: 14px;
+    --text-lg: 16px;
+    --text-xl: 20px;
+    --line-xs: 16px;
+    --line-sm: 18px;
+    --line-md: 20px;
+    --line-lg: 24px;
+
+    /* Navigation tokens — all tab primitives derive from these values */
+    --nav-tab-height-sm: 40px;
+    --nav-tab-height-md: 44px;
+    --nav-tab-padding-x: 16px;
+    --nav-tab-gap: 24px;
+    --nav-tab-indicator: 2px;
+
+    /* Code Block (Dark Pre block for Spec Viewer) */
+    --color-code-bg: #0d1117;
+    --color-code-fg: #e6edf3;
+
+    /* Terminal (RunTerminal) — Modern Light Console Theme (GitHub Actions / Vercel style) */
+    --color-terminal-bg: #f8fafc;
+    --color-terminal-fg: var(--gray-900);
+
+    /* Radius Tokens */
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-full: 9999px;
+
+    /* Shadow Tokens */
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+
+    /* Z-Index Scale */
+    --z-sticky-header: 100;
+    --z-dropdown: 1000;
+    --z-modal-overlay: 1200;
+    --z-modal: 1300;
+    --z-drawer: 1400;
+    --z-ai-fab: 1450;
+    --z-toast: 1500;
+    --z-tooltip: 1600;
+
+    /* Motion */
+    --duration-fast: 100ms;
+    --duration-base: 150ms;
+    --duration-slow: 200ms;
+    --easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Target Size Tokens — WCAG 2.2 §2.5.8 (xem §4.4 frontend-design-system-rules.md).
+       Đặt tên theo size của <Button> (sm/md/lg) để map trực tiếp: mỗi size button
+       phải có min-width/min-height tối thiểu bằng token cùng tên. */
+    --size-target-sm: 24px; /* tối thiểu bắt buộc AA */
+    --size-target-md: 40px; /* khuyến nghị thực tế: form, table action */
+    --size-target-lg: 44px; /* khuyến nghị thực tế: CTA chính / mobile */
+    --size-sidebar: 250px;
+    --size-tree-panel: 260px;
+    --size-topbar: 56px;
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    --color-bg: #0f172a;
+    --color-bg-app: #0b1120;
+    --color-surface: #111827;
+    --color-surface-hover: #1f2937;
+    --color-surface-light: #1e293b;
+    --color-surface-subtle: #0f172a;
+    --color-border: #1f2937;
+    --color-border-subtle: #1e293b;
+    --color-text-primary: #f8fafc;
+    --color-text-secondary: #94a3b8;
+    --color-text-disabled: #475569;
+    --color-text-muted: #94a3b8;
+    --color-text-tertiary: #64748b;
+
+    --color-primary: #3b82f6;
+    --color-primary-hover: #2563eb;
+    --color-primary-light: rgba(59, 130, 246, 0.16);
+    --color-primary-border: rgba(59, 130, 246, 0.35);
+    --color-brand: #3b82f6;
+    --color-info-text: #38bdf8;
+    --color-danger: #ef4444;
+    --color-danger-hover: #dc2626;
+    --color-danger-light: rgba(239, 68, 68, 0.15);
+    --color-danger-border: rgba(239, 68, 68, 0.35);
+    --color-success: #22c55e;
+    --color-success-light: rgba(34, 197, 94, 0.15);
+    --color-success-border: rgba(34, 197, 94, 0.35);
+    --color-warning: #f59e0b;
+    --color-warning-light: rgba(245, 158, 11, 0.15);
+    --color-warning-border: rgba(245, 158, 11, 0.35);
+    --color-warning-dark: #fbbf24;
+    --color-info-light: rgba(14, 165, 233, 0.15);
+    --color-info-dark: #7dd3fc;
+    --color-accent-purple: #a78bfa;
+    --color-accent-purple-light: rgba(167, 139, 250, 0.16);
+    --color-focus-ring: #60a5fa;
+
+    --color-code-bg: #0a0e14;
+    --color-code-fg: #e6edf3;
+
+    --color-terminal-bg: #0d1117;
+    --color-terminal-fg: #e6edf3;
+
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+    --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.45), 0 1px 2px -1px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -1px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.55), 0 4px 6px -2px rgba(0, 0, 0, 0.4);
+  }
+
+  /* WCAG 2.2 Focus Ring */
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  html,
+  body {
+    font-family: var(--font-family-sans);
+  }
+}

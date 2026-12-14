@@ -1,0 +1,62 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Batch Pipeline Execution Workflow",
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "full-batch-path",
+        "label": "Full Batch Path",
+        "focus": ["cron", "dag_run", "dlt_orders", "dbt_build", "notify"],
+        "note": "Follow batch pipeline from scheduled trigger through ingestion and build to notification."
+      }
+    ],
+    "output": "batch-pipeline-run.workflow.html"
+  },
+  "lanes": [
+    { "id": "trigger_lane", "label": "Trigger & Orchestrator" },
+    { "id": "ingest_lane", "label": "dlt Ingestion Engine" },
+    { "id": "transform_lane", "label": "dbt Transformation Engine" },
+    { "id": "notify_lane", "label": "Observability & Notification" }
+  ],
+  "phases": [
+    { "id": "init_phase", "label": "Trigger", "fromCol": 0, "toCol": 1 },
+    { "id": "exec_phase", "label": "Ingest & Transform", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "done_phase", "label": "Notify", "fromCol": 4, "toCol": 4 }
+  ],
+  "mainPath": ["cron", "dag_run", "dlt_orders", "dbt_build", "notify"],
+  "nodes": [
+    { "id": "cron", "lane": "trigger_lane", "col": 0, "type": "external", "label": "Schedule Trigger", "sublabel": "Cron / Run Now", "width": 132 },
+    { "id": "dag_run", "lane": "trigger_lane", "col": 1, "type": "frontend", "label": "Airflow DAG", "sublabel": "LocalExecutor", "width": 132 },
+    { "id": "dlt_orders", "lane": "ingest_lane", "col": 2, "type": "backend", "label": "dlt Ingest", "sublabel": "write raw tables", "tag": "dlt_user", "width": 132 },
+    { "id": "dbt_build", "lane": "transform_lane", "col": 3, "type": "backend", "label": "dbt build", "sublabel": "models + tests", "tag": "dbt_user", "width": 132 },
+    { "id": "notify", "lane": "notify_lane", "col": 4, "type": "backend", "label": "refresh_notify", "sublabel": "trigger_rule: all_done", "tag": "health check", "width": 132 }
+  ],
+  "edges": [
+    { "id": "cron-to-dag", "from": "cron", "to": "dag_run", "variant": "default" },
+    { "id": "dag-to-dlt", "from": "dag_run", "to": "dlt_orders", "label": "start ingest", "variant": "emphasis" },
+    { "id": "dlt-to-dbt", "from": "dlt_orders", "to": "dbt_build", "label": "build & test", "variant": "emphasis" },
+    { "id": "dbt-to-notify", "from": "dbt_build", "to": "notify", "label": "all_done", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Clean Batch Orchestration",
+      "items": [
+        "Batch pipeline runs as [dlt_sources] >> dbt_build >> refresh_notify",
+        "dbt build runs both model compilation and data tests automatically"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "all_done Reliability",
+      "items": [
+        "refresh_notify executes unconditionally via trigger_rule='all_done'",
+        "Ensures alerts fire even when upstream transforms fail"
+      ]
+    }
+  ]
+}

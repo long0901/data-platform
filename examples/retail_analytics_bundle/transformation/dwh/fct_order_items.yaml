@@ -1,0 +1,50 @@
+kind: dbt_model
+version: 1
+
+metadata:
+  name: fct_order_items
+  description: One row per purchased item enriched with order and product dimensions, including line revenue, cost, and margin.
+
+spec:
+  layer: dwh
+  materialized: table
+  sql: |
+    select
+      i.order_item_id,
+      i.order_id,
+      o.order_date,
+      o.customer_id,
+      o.store_id,
+      o.region,
+      o.entity_code,
+      o.order_status,
+      o.sales_channel,
+      i.product_id,
+      coalesce(p.category_name, 'Chưa phân loại') as category_name,
+      coalesce(p.department, 'Chưa xác định') as department,
+      i.quantity,
+      i.unit_price,
+      coalesce(i.line_discount, 0) as line_discount,
+      coalesce(p.cost_price, 0) as cost_price,
+      (i.quantity * i.unit_price - coalesce(i.line_discount, 0))::numeric(14,2) as line_revenue,
+      (i.quantity * coalesce(p.cost_price, 0))::numeric(14,2) as line_cost,
+      ((i.quantity * i.unit_price - coalesce(i.line_discount, 0)) - (i.quantity * coalesce(p.cost_price, 0)))::numeric(14,2) as line_margin
+    from {{ ref('stg_order_items') }} i
+    join {{ ref('fct_orders') }} o using (order_id)
+    left join {{ ref('dim_products') }} p using (product_id)
+  tests:
+    order_item_id:
+      - not_null
+      - unique
+    order_id:
+      - not_null
+    order_date:
+      - not_null
+    product_id:
+      - not_null
+    line_revenue:
+      - not_null
+  indexes:
+    - columns: [product_id]
+    - columns: [order_date]
+    - columns: [entity_code, order_date]

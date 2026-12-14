@@ -1,0 +1,16 @@
+kind: dbt_model
+version: 1
+metadata:
+  name: int_order_totals
+spec:
+  layer: dwh
+  sql: "select\n    legal_entity,\n    status,\n    sum(amount) as total_amount,\n\
+    \    count(*) as order_count\nfrom {{ ref('stg_orders') }}\ngroup by legal_entity,\
+    \ status\n"
+  tests:
+    legal_entity:
+      - not_null
+    status:
+      - not_null
+    total_amount:
+      - not_null

@@ -1,0 +1,30 @@
+kind: dbt_model
+version: 1
+
+metadata:
+  name: dim_products
+  description: Product dimension enriched with PIM category.
+
+spec:
+  layer: dwh
+  materialized: table
+  sql: |
+    select
+      p.product_id,
+      p.sku,
+      p.product_name,
+      coalesce(c.category_name, 'Chưa phân loại') as category_name,
+      coalesce(c.department, 'Chưa xác định') as department,
+      p.cost_price,
+      p.retail_price,
+      p.is_active,
+      p.updated_at
+    from {{ ref('stg_products') }} p
+    left join {{ ref('stg_categories') }} c using (category_id)
+  tests:
+    product_id:
+      - not_null
+      - unique
+  indexes:
+    - columns: [product_id]
+    - columns: [category_name]

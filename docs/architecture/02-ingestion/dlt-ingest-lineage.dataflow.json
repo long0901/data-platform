@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "dlt Ingestion Lineage & Smoke Test Isolation",
+    "output": "dlt-ingest-lineage.dataflow.html",
+    "viewBox": [1080, 760],
+    "animation": "trace",
+    "quality_profile": "showcase",
+    "views": [
+      { "id": "prod-ingest", "label": "Production Path", "focus": ["pg_source", "dlt_prod", "raw_schema", "dbt_staging"], "note": "Follow database incremental ingestion into raw and dbt staging." },
+      { "id": "smoke-isolation", "label": "Smoke Test Isolation", "focus": ["file_source", "dlt_smoke", "raw_smoke_schema", "ui_preview"], "note": "Verify complete isolation of test runs from production schemas." }
+    ]
+  },
+  "stages": [
+    { "label": "Sources" },
+    { "label": "dlt Runtime" },
+    { "label": "Postgres Storage" },
+    { "label": "Downstream Consumers" }
+  ],
+  "nodes": [
+    { "id": "pg_source", "type": "database", "label": "Database Source", "sublabel": "Postgres / MySQL", "stage": 0, "row": 0, "tag": "native" },
+    { "id": "file_source", "type": "cloud", "label": "Import Files", "sublabel": "CSV, Parquet, JSONL", "stage": 0, "row": 2, "tag": "files" },
+    { "id": "dlt_prod", "type": "backend", "label": "dlt Prod Ingest", "sublabel": "Cursor + Composite PK", "stage": 1, "row": 0, "tag": "persistent" },
+    { "id": "dlt_smoke", "type": "security", "label": "dlt Smoke Test", "sublabel": "100 rows limit", "stage": 1, "row": 2, "tag": "isolated tmp" },
+    { "id": "raw_schema", "type": "database", "label": "raw Schema", "sublabel": "Production tables", "stage": 2, "row": 0, "tag": "dlt_user: W" },
+    { "id": "raw_smoke_schema", "type": "security", "label": "raw_smoke Schema", "sublabel": "Test run tables", "stage": 2, "row": 2, "tag": "isolated" },
+    { "id": "dbt_staging", "type": "backend", "label": "dbt Staging", "sublabel": "staging models", "stage": 3, "row": 0, "tag": "dbt_user: R" },
+    { "id": "ui_preview", "type": "frontend", "label": "UI Sample Preview", "sublabel": "Test Run Drawer", "stage": 3, "row": 2, "tag": "browser" }
+  ],
+  "flows": [
+    { "id": "pg-to-prod", "from": "pg_source", "to": "dlt_prod", "label": "incremental sync", "classification": "prod ingest", "variant": "emphasis", "route": "straight" },
+    { "id": "file-to-smoke", "from": "file_source", "to": "dlt_smoke", "label": "smoke test sample", "classification": "test run", "variant": "security", "route": "straight" },
+    { "id": "prod-to-raw", "from": "dlt_prod", "to": "raw_schema", "label": "write raw tables", "classification": "dlt_user", "variant": "emphasis", "route": "straight" },
+    { "id": "smoke-to-rawsmoke", "from": "dlt_smoke", "to": "raw_smoke_schema", "label": "isolated write", "classification": "smoke isolation", "variant": "security", "route": "straight" },
+    { "id": "raw-to-staging", "from": "raw_schema", "to": "dbt_staging", "label": "source() ref", "classification": "transform", "variant": "emphasis", "route": "straight" },
+    { "id": "rawsmoke-to-preview", "from": "raw_smoke_schema", "to": "ui_preview", "label": "sample preview", "classification": "read-only", "variant": "default", "route": "straight" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Production Ingestion", "items": ["Supports incremental cursor and composite PKs", "Writes directly to raw schema using dedicated dlt_user role"] },
+    { "dot": "rose", "title": "Smoke Test Isolation", "items": ["Caps ingestion at 100 rows and routes to isolated raw_smoke schema", "Uses temporary pipelines_dir that cleans up automatically after run"] },
+    { "dot": "cyan", "title": "Safe Staging Handoff", "items": ["dbt models only read from raw schema, never from temporary test runs", "Clear boundary between test data and production analytics"] }
+  ]
+}

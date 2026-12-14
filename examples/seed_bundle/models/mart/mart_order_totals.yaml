@@ -1,0 +1,11 @@
+kind: dbt_model
+version: 1
+metadata:
+  name: mart_order_totals
+spec:
+  layer: mart
+  sql: "select\n    country_code,\n    count(distinct order_id) as order_count,\n\
+    \    sum(amount) as total_amount\nfrom {{ ref('fact_orders') }}\ngroup by country_code\n"
+  tests:
+    country_code:
+    - not_null

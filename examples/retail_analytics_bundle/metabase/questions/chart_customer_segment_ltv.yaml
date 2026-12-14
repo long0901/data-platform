@@ -1,0 +1,20 @@
+kind: metabase_question
+version: 1
+metadata:
+  name: chart_customer_segment_ltv
+  title: "Phân Khúc Khách Hàng (Mới vs Quay Lại) & Giá Trị Vòng Đời LTV"
+  collection: retail_analytics
+
+spec:
+  display: bar
+  model_ref: mart_customer_retention
+  query: |
+    SELECT
+      customer_segment,
+      customer_tier,
+      count(*) AS customers,
+      round(avg(lifetime_value),
+      0) AS avg_ltv
+    FROM {{ ref('mart_customer_retention') }}
+    GROUP BY 1, 2
+    ORDER BY 1, 3 DESC

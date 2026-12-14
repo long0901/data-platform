@@ -1,0 +1,34 @@
+kind: dbt_model
+version: 1
+
+metadata:
+  name: fct_product_reviews
+  description: Product reviews with customer and product context.
+
+spec:
+  layer: dwh
+  materialized: table
+  sql: |
+    select
+      r.review_id,
+      r.product_id,
+      r.customer_id,
+      coalesce(p.category_name, 'Chưa phân loại') as category_name,
+      r.rating,
+      r.review_title,
+      r.review_text,
+      r.reviewed_at,
+      r.updated_at
+    from {{ ref('stg_product_reviews') }} r
+    left join {{ ref('dim_products') }} p using (product_id)
+  tests:
+    review_id:
+      - not_null
+      - unique
+    product_id:
+      - not_null
+    rating:
+      - not_null
+  indexes:
+    - columns: [product_id]
+    - columns: [rating]

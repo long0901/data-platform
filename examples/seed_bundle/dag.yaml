@@ -1,0 +1,14 @@
+kind: dag
+version: 1
+metadata:
+  name: daily_elt_sales
+spec:
+  dag_id: daily_elt_sales
+  schedule: '@daily'
+  catchup: false
+  dlt_sources:
+  - orders_navision
+  - customers_navision
+  - app_events_mysql
+  notify_command: 'echo ''refresh/serving done (placeholder: Slack/PowerBI refresh
+    API)'''

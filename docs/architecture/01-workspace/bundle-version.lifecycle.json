@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Bundle & Workspace Version Lifecycle",
+    "output": "bundle-version.lifecycle.html",
+    "viewBox": [980, 680],
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "views": [
+      { "id": "promotion-rail", "label": "Promotion Rail", "focus": ["uploaded", "diffing", "planned", "applying", "active"], "note": "Follow the bundle object from upload to active version." },
+      { "id": "safety-gates", "label": "Review & Safety", "focus": ["planned", "staged", "stale_rejected"], "note": "Staged review detects conflicts and rejects stale plans." },
+      { "id": "retention-and-recovery", "label": "Retention & Rollback", "focus": ["active", "retained", "rollback", "rolled_back", "gc_purged"], "note": "History versions allow rollback or get purged by garbage collector." }
+    ]
+  },
+  "lanes": [
+    { "id": "main", "label": "Active phases" },
+    { "id": "waiting", "label": "Review + Staging" },
+    { "id": "recovery", "label": "Rollback controller" },
+    { "id": "terminal", "label": "Terminal exits" }
+  ],
+  "states": [
+    { "id": "uploaded", "type": "start", "label": "Uploaded", "sublabel": "bundle.zip", "lane": "main", "col": 0, "step": "01", "tag": "entry" },
+    { "id": "diffing", "type": "active", "label": "Diffing", "sublabel": "zipper compare", "lane": "main", "col": 1, "step": "02", "tag": "diff" },
+    { "id": "planned", "type": "decision", "label": "Planned", "sublabel": "plans/<plan_id>", "lane": "main", "col": 2, "step": "03", "tag": "gate" },
+    { "id": "applying", "type": "active", "label": "Applying", "sublabel": "compile build/", "lane": "main", "col": 3, "step": "04", "tag": "swap" },
+    { "id": "active", "type": "success", "label": "Active Current", "sublabel": "symlink live", "lane": "main", "col": 4, "step": "05", "tag": "live" },
+    { "id": "staged", "type": "waiting", "label": "Needs Review", "sublabel": "operator review", "lane": "waiting", "col": 0, "tag": "pause" },
+    { "id": "rollback", "type": "active", "label": "Rolling Back", "sublabel": "re-point symlink", "lane": "recovery", "col": 1, "tag": "atomic" },
+    { "id": "retained", "type": "waiting", "label": "Retained History", "sublabel": "versions/<id>", "lane": "waiting", "col": 2, "tag": "max 20" },
+    { "id": "stale_rejected", "type": "failure", "label": "409 Stale", "sublabel": "plan conflict", "lane": "terminal", "col": 0, "tag": "terminal" },
+    { "id": "rolled_back", "type": "success", "label": "Rolled Back", "sublabel": "version restored", "lane": "terminal", "col": 1, "tag": "terminal" },
+    { "id": "gc_purged", "type": "failure", "label": "GC Purged", "sublabel": "pruned >20", "lane": "terminal", "col": 2, "tag": "terminal" }
+  ],
+  "transitions": [
+    { "from": "planned", "to": "staged", "variant": "security", "route": "straight", "fromSide": "bottom", "toSide": "top" },
+    { "from": "staged", "to": "stale_rejected", "variant": "security", "route": "straight", "fromSide": "bottom", "toSide": "top" },
+    { "from": "applying", "to": "rollback", "variant": "security", "route": "straight", "fromSide": "bottom", "toSide": "top" },
+    { "from": "rollback", "to": "rolled_back", "variant": "emphasis", "route": "straight", "fromSide": "bottom", "toSide": "top" },
+    { "from": "active", "to": "retained", "variant": "dashed", "route": "straight", "fromSide": "bottom", "toSide": "top" },
+    { "from": "retained", "to": "gc_purged", "variant": "emphasis", "route": "straight", "fromSide": "bottom", "toSide": "top" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Promotion Rail", "items": ["Uploaded bundle is validated and zipper diffed against current state", "Applying compiles code and swaps the current symlink atomically"] },
+    { "dot": "amber", "title": "Safety & Inspection", "items": ["Needs Review pauses before apply without blocking other processes", "409 Stale terminates if workspace was modified after plan creation"] },
+    { "dot": "rose", "title": "History & Rollback", "items": ["Keeps 20 most recent versions in versions/ directory", "Instant rollback atomically re-points symlink to any retained version"] }
+  ]
+}

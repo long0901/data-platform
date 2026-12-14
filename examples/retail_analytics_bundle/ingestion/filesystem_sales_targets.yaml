@@ -1,0 +1,14 @@
+kind: dlt_source
+version: 1
+
+metadata:
+  name: filesystem_sales_targets
+  description: "Landing Zone CSV upload for ad-hoc sales target adjustments"
+
+spec:
+  source_type: filesystem
+  file_format: csv
+  file_glob: sales_targets.csv
+  dest_table: sales_targets
+  primary_key: target_id
+  write_disposition: merge

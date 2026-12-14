@@ -1,0 +1,26 @@
+title = "Archetype Gitleaks Security Rules"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Exclude generated and dependency artifacts that are not source"
+paths = [
+    '''(?i)(^|/)(\.git|\.venv|__pycache__|node_modules|\.next|build|dist|target|runs|logs)(/|$)''',
+    '''(?i)(^|/)(\.env(?:\..*)?|\.superpowers|backend/dlt/\.dlt|\.quality/(artifacts|cache|state|worktrees))(/|$)''',
+]
+
+[[rules]]
+id = "custom-sensitive-secret-assignment"
+description = "Disallow hardcoded credentials: AWS_ACCESS_KEY, AWS_SECRET, API_KEY, DATABASE_PASSWORD, JWT_SECRET"
+regex = '''(?i)(aws_access_key|aws_secret|api_key|database_password|db_password|jwt_secret)\s*[:=]\s*['"]([^'"\s]{8,})['"]'''
+entropy = 2.0
+secretGroup = 2
+keywords = [
+    "aws_access_key",
+    "aws_secret",
+    "api_key",
+    "database_password",
+    "db_password",
+    "jwt_secret",
+]

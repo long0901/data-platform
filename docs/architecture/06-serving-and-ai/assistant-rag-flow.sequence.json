@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "AI Assistant RAG & Text-to-SQL Flow",
+    "output": "assistant-rag-flow.sequence.html",
+    "viewBox": [960, 800],
+    "animation": "trace",
+    "quality_profile": "showcase",
+    "views": [
+      { "id": "full-assistant-flow", "label": "Full Assistant Flow", "focus": ["user", "web", "api", "catalog", "llm", "pg"], "note": "Follow user question from context retrieval through safe SQL execution to final answer." }
+    ]
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "User", "sublabel": "Chat UI" },
+    { "id": "web", "type": "frontend", "label": "AI Assistant", "sublabel": "Next.js 16" },
+    { "id": "api", "type": "backend", "label": "Platform API", "sublabel": "FastAPI" },
+    { "id": "catalog", "type": "backend", "label": "Catalog RAG", "sublabel": "Lineage Engine" },
+    { "id": "llm", "type": "cloud", "label": "LLM Service", "sublabel": "Claude / OpenAI" },
+    { "id": "pg", "type": "database", "label": "Postgres DWH", "sublabel": "bi_user (RO)" }
+  ],
+  "segments": [
+    { "from": 150, "to": 330, "label": "1. Context Retrieval & RAG" },
+    { "from": 350, "to": 520, "label": "2. Safe SQL Generation & Validation" },
+    { "from": 540, "to": 700, "label": "3. Execution & Formatted Answer" }
+  ],
+  "messages": [
+    { "id": "send-prompt", "from": "user", "to": "web", "y": 175, "label": "Ask data question", "variant": "default" },
+    { "id": "post-chat", "from": "web", "to": "api", "y": 208, "label": "POST /api/assistant/chat", "variant": "emphasis" },
+    { "id": "search-schema", "from": "api", "to": "catalog", "y": 240, "label": "Query table schemas & lineage", "variant": "default" },
+    { "id": "context-resp", "from": "catalog", "to": "api", "y": 280, "label": "Relevant schema definitions", "variant": "return" },
+    { "id": "send-llm", "from": "api", "to": "llm", "y": 355, "label": "Prompt + Schema Context", "variant": "emphasis" },
+    { "id": "llm-sql", "from": "llm", "to": "api", "y": 395, "label": "Generated SQL query", "variant": "return" },
+    { "id": "exec-sql", "from": "api", "to": "pg", "y": 445, "label": "Execute SELECT via bi_user", "variant": "security" },
+    { "id": "sql-data", "from": "pg", "to": "api", "y": 485, "label": "Query result rows", "variant": "return" },
+    { "id": "gen-summary", "from": "api", "to": "llm", "y": 545, "label": "Summarize result table", "variant": "default" },
+    { "id": "llm-summary", "from": "llm", "to": "api", "y": 585, "label": "Formatted markdown answer", "variant": "return" },
+    { "id": "api-resp", "from": "api", "to": "web", "y": 625, "label": "200 JSON: text + chart", "variant": "return" },
+    { "id": "render-chat", "from": "web", "to": "user", "y": 665, "label": "Render answer & visualization", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "web", "from": 175, "to": 670, "type": "frontend" },
+    { "participant": "api", "from": 208, "to": 630, "type": "backend" },
+    { "participant": "catalog", "from": 238, "to": 285, "type": "backend" },
+    { "participant": "llm", "from": 350, "to": 590, "type": "cloud" },
+    { "participant": "pg", "from": 440, "to": 490, "type": "database" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Schema-Aware RAG", "items": ["Uses catalog metadata and lineage to supply exact table context to LLM", "Eliminates hallucinations of nonexistent column names"] },
+    { "dot": "rose", "title": "Guaranteed Read-Only Safety", "items": ["SQL executes strictly under bi_user role", "Hardware-level protection against destructive operations"] }
+  ]
+}

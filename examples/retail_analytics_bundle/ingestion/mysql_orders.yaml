@@ -1,0 +1,15 @@
+kind: dlt_source
+version: 1
+
+metadata:
+  name: mysql_orders
+  description: OMS orders (MySQL)
+
+spec:
+  source_type: mysql
+  connection: mysql_analytics
+  table: sales_orders
+  dest_table: oms_orders
+  primary_key: order_id
+  incremental_key: updated_at
+  write_disposition: merge

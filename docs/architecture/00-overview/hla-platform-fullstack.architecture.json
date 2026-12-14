@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Architype Platform HLA - Full-stack Architecture",
+    "subtitle": "Control Plane, Airflow 3 Orchestration & PostgreSQL 18 Multi-Layer DWH",
+    "output": "hla-platform-fullstack.architecture.html",
+    "quality_profile": "showcase",
+    "viewBox": [1240, 620],
+    "views": [
+      {
+        "id": "full-platform",
+        "label": "Full Platform Path",
+        "focus": ["user_actor", "platform_web", "platform_api", "airflow_scheduler", "dlt_engine", "dbt_engine", "schema_raw", "schema_stg_dwh", "schema_mart", "metabase_ui"],
+        "note": "Complete control flow from user interaction to data transformation and BI."
+      },
+      {
+        "id": "control-plane",
+        "label": "Control Plane & Declarative State",
+        "focus": ["platform_web", "platform_api", "workspace_fs", "airflow_scheduler", "airflow_dag_proc"],
+        "note": "Declarative bundle engine managing atomic versions, plan/apply and DAG reloads."
+      },
+      {
+        "id": "data-runtime",
+        "label": "Data Plane & Multi-Schema Storage",
+        "focus": ["dlt_engine", "dbt_engine", "schema_raw", "schema_stg_dwh", "schema_mart", "metabase_ui"],
+        "note": "Ingestion into raw schema, 4-layer dbt modeling, and BI serving."
+      }
+    ]
+  },
+  "components": [
+    { "id": "workspace_fs", "type": "cloud", "label": "Workspace Storage", "sublabel": "./workspace bind", "pos": [350, 40], "size": [140, 46], "tag": "atomic" },
+
+    { "id": "airflow_ui", "type": "frontend", "brand": "apache-airflow", "label": "Airflow Web UI", "sublabel": "Airflow 3 :8080", "pos": [170, 135], "size": [140, 46], "tag": ":8080" },
+    { "id": "airflow_dag_proc", "type": "backend", "brand": "apache-airflow", "label": "DAG Processor", "sublabel": "Standalone daemon", "pos": [570, 135], "size": [140, 46], "tag": "10s poll" },
+    { "id": "db_airflow", "type": "database", "brand": "postgresql", "label": "Airflow Meta DB", "sublabel": "Postgres (airflow)", "pos": [780, 135], "size": [140, 46], "tag": "meta" },
+
+    { "id": "user_actor", "type": "external", "label": "User / Analyst", "sublabel": "Browser / CLI", "pos": [15, 245], "size": [125, 46] },
+    { "id": "platform_web", "type": "frontend", "brand": "next-js", "label": "Platform Web UI", "sublabel": "Next.js 16 :3010", "pos": [170, 245], "size": [140, 46], "tag": ":3010" },
+    { "id": "platform_api", "type": "backend", "brand": "fastapi", "label": "Control Plane API", "sublabel": "FastAPI :8010", "pos": [350, 245], "size": [140, 46], "tag": ":8010" },
+    { "id": "airflow_scheduler", "type": "backend", "brand": "apache-airflow", "label": "Airflow Scheduler", "sublabel": "LocalExecutor", "pos": [570, 245], "size": [140, 46], "tag": "LocalExec" },
+
+    { "id": "dlt_engine", "type": "backend", "label": "dlt Ingestion", "sublabel": "dlt 1.30 Task SDK", "pos": [570, 355], "size": [140, 46], "tag": "dlt_user" },
+    { "id": "schema_raw", "type": "database", "brand": "postgresql", "label": "RAW Schemas", "sublabel": "raw & raw_smoke", "pos": [780, 355], "size": [140, 46], "tag": "raw" },
+
+    { "id": "metabase_ui", "type": "frontend", "label": "Metabase BI", "sublabel": "Analytics :3020", "pos": [170, 465], "size": [140, 46], "tag": ":3020" },
+    { "id": "dbt_engine", "type": "backend", "label": "dbt Transform", "sublabel": "dbt 1.11 Core", "pos": [570, 465], "size": [140, 46], "tag": "dbt_user" },
+    { "id": "schema_stg_dwh", "type": "database", "brand": "postgresql", "label": "STAGING & DWH", "sublabel": "staging, dim, fct", "pos": [780, 465], "size": [140, 46], "tag": "dbt_user" },
+    { "id": "schema_mart", "type": "database", "brand": "postgresql", "label": "MART Schema", "sublabel": "mart_* views", "pos": [990, 465], "size": [140, 46], "tag": "bi_user" }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "Host Bind Mount",
+      "wraps": ["workspace_fs"]
+    },
+    {
+      "kind": "region",
+      "label": "Docker Compose Stack (airflow-net)",
+      "wraps": ["airflow_ui", "platform_web", "metabase_ui", "platform_api", "airflow_dag_proc", "airflow_scheduler", "dlt_engine", "dbt_engine", "db_airflow", "schema_raw", "schema_stg_dwh", "schema_mart"]
+    }
+  ],
+  "connections": [
+    { "id": "user-to-web", "from": "user_actor", "to": "platform_web", "label": "HTTPS", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "id": "user-to-airflow", "from": "user_actor", "to": "airflow_ui", "label": ":8080", "fromSide": "top", "toSide": "left" },
+    { "id": "user-to-metabase", "from": "user_actor", "to": "metabase_ui", "label": ":3020", "fromSide": "bottom", "toSide": "left" },
+
+    { "id": "web-to-api", "from": "platform_web", "to": "platform_api", "label": "REST", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "id": "api-to-workspace", "from": "platform_api", "to": "workspace_fs", "label": "Plan/Apply", "fromSide": "top", "toSide": "bottom" },
+    { "id": "api-to-scheduler", "from": "platform_api", "to": "airflow_scheduler", "label": "Trigger DAG", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+
+    { "id": "dagproc-to-workspace", "from": "airflow_dag_proc", "to": "workspace_fs", "label": "Poll (10s)", "fromSide": "left", "toSide": "right" },
+    { "id": "scheduler-to-meta", "from": "airflow_scheduler", "to": "db_airflow", "label": "Job State", "fromSide": "top", "toSide": "left" },
+    { "id": "scheduler-to-dlt", "from": "airflow_scheduler", "to": "dlt_engine", "label": "Run Ingest", "fromSide": "bottom", "toSide": "top", "labelDy": 22 },
+    { "id": "dlt-to-dbt", "from": "dlt_engine", "to": "dbt_engine", "label": "all_done", "variant": "emphasis", "fromSide": "bottom", "toSide": "top", "labelDy": 22 },
+
+    { "id": "dlt-to-raw", "from": "dlt_engine", "to": "schema_raw", "label": "Write raw", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "id": "raw-to-stg", "from": "schema_raw", "to": "schema_stg_dwh", "label": "Source Data", "fromSide": "bottom", "toSide": "top", "labelDy": 22 },
+    { "id": "dbt-to-stg", "from": "dbt_engine", "to": "schema_stg_dwh", "label": "Build", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "id": "stg-to-mart", "from": "schema_stg_dwh", "to": "schema_mart", "label": "Publish", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+
+    { "id": "metabase-to-mart", "from": "metabase_ui", "to": "schema_mart", "label": "Query (bi_user)", "fromSide": "bottom", "toSide": "bottom", "via": [[240, 555], [1060, 555]] }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Control Plane & Declarative State",
+      "items": [
+        "Next.js 16 UI communicates with FastAPI Control Plane via secure REST endpoints",
+        "Declarative Workspace Engine guarantees atomic bundle versions via symlink switching"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Task Runtime Orchestration",
+      "items": [
+        "Airflow 3 LocalExecutor eliminates Celery/Redis queue overhead",
+        "Tasks execute directly inside worker container with dedicated dlt 1.30 and dbt 1.11 SDKs"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "PostgreSQL 18 Multi-Schema & RBAC",
+      "items": [
+        "Single instance isolates metadata (airflow DB) from analytical data (dwh DB)",
+        "Strict 4-layer schemas (raw -> staging -> dwh -> mart) enforced with least privilege users"
+      ]
+    }
+  ]
+}

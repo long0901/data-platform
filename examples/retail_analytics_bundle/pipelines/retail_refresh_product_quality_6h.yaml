@@ -1,0 +1,16 @@
+kind: dag
+version: 1
+
+metadata:
+  name: retail_refresh_product_quality_6h
+  description: Refresh product performance after product and review ingestion.
+
+spec:
+  schedule: '10 0,6,12,18 * * *'
+  start_date: '2026-06-01'
+  catchup: false
+  refresh_targets:
+    - mart_product_performance
+  notify:
+    type: log
+    message: 'Product quality mart refreshed'

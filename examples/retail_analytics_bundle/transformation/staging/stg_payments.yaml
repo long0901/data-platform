@@ -1,0 +1,39 @@
+kind: dbt_model
+version: 1
+
+metadata:
+  name: stg_payments
+
+spec:
+  layer: staging
+  materialized: view
+  sql: |
+    select
+      trim(payment_id) as payment_id,
+      trim(order_id) as order_id,
+      lower(trim(payment_method)) as payment_method,
+      lower(trim(payment_status)) as payment_status,
+      coalesce(paid_amount, 0)::numeric(14,2) as paid_amount,
+      paid_at::timestamp as paid_at,
+      created_at::timestamp as created_at,
+      updated_at::timestamp as updated_at,
+      coalesce(_ingested_at::timestamp, current_timestamp) as ingested_at
+    from {{ source('raw', 'oms_payments') }}
+  tests:
+    ingested_at:
+      - not_null
+    payment_id:
+      - not_null
+      - unique
+    order_id:
+      - not_null
+    paid_amount:
+      - not_null
+    payment_status:
+      - not_null
+      - accepted_values:
+          values: ['paid', 'voided']
+    payment_method:
+      - not_null
+      - accepted_values:
+          values: ['cod', 'credit_card', 'bank_transfer']

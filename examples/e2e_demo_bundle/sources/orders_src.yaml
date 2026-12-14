@@ -1,0 +1,12 @@
+kind: dlt_source
+version: 1
+metadata:
+  name: orders_src
+spec:
+  source_type: mysql
+  connection: mysql_orders
+  table: orders
+  dest_table: orders
+  primary_key: order_id
+  incremental_key: updated_at
+  write_disposition: merge

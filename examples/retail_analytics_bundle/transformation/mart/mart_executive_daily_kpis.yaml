@@ -1,0 +1,29 @@
+kind: dbt_model
+version: 1
+
+metadata:
+  name: mart_executive_daily_kpis
+  description: Daily executive KPIs (Net Order Revenue after order vouchers and shipping) for Sales & Revenue dashboard.
+
+spec:
+  layer: mart
+  materialized: table
+  rls: true
+  sql: |
+    select order_date, entity_code, region,
+      count(*) filter (where order_status = 'completed') as completed_orders,
+      count(*) filter (where order_status = 'cancelled') as cancelled_orders,
+      count(*) filter (where order_status = 'returned') as returned_orders,
+      sum(gross_merchandise_value) filter (where order_status = 'completed') as gmv,
+      sum(net_revenue) as net_revenue,
+      round(avg(net_revenue) filter (where order_status = 'completed'),2) as aov,
+      round(100.0 * count(*) filter (where order_status in ('cancelled','returned')) / nullif(count(*),0),2) as cancellation_return_rate
+    from {{ ref('fct_orders') }} group by 1,2,3
+  tests:
+    order_date:
+      - not_null
+    entity_code:
+      - not_null
+  indexes:
+    - columns: [order_date]
+    - columns: [entity_code, order_date]

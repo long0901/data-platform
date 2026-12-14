@@ -1,0 +1,20 @@
+name: quality-dataflow
+
+services:
+  mysql-fixture:
+    profiles: ["quality"]
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: quality_mysql_pass
+      MYSQL_DATABASE: orders_db
+    volumes:
+      - ./fixtures/mysql_seed.sql:/docker-entrypoint-initdb.d/seed.sql:ro
+    networks:
+      - quality-net
+    restart: "no"
+
+networks:
+  quality-net:
+    driver: bridge
+  archetype-dp_airflow-net:
+    external: true

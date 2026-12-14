@@ -1,0 +1,7 @@
+{
+  "gitleaks": "zricethezav/gitleaks:latest@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f",
+  "semgrep": "semgrep/semgrep:latest@sha256:12672acdb0949e19f9f6a4c2b288edd0b404f268f0ca7738a2c06f372f50362e",
+  "trivy": "aquasec/trivy:0.55.0@sha256:35e972d4c97895711cb2de6594cc1774b61e6b9dc7661ef73a76dd649f006c8d",
+  "shellcheck": "koalaman/shellcheck:v0.11.0@sha256:b9389b73c8f26f710a7171cb7d8848a34a9c1e07a7865e727c9ec4ce99f9a83f",
+  "pip_audit": "pypa/pip-audit:v2.7.3@sha256:456c68b6a12b4e07bf356aa918e00195c646ef098485c9ec4ecbb8f96be4efb3"
+}

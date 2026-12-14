@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Airflow 3 Task Execution State Machine",
+    "output": "dag-task-state.lifecycle.html",
+    "viewBox": [980, 680],
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "views": [
+      { "id": "task-rail", "label": "Task Promotion Rail", "focus": ["scheduled", "queued", "running", "verifying", "success"], "note": "Follow task execution from trigger through queue to success." },
+      { "id": "retry-and-failure", "label": "Retry & Terminal Exits", "focus": ["running", "retrying", "failed", "success", "skipped"], "note": "Review exponential backoff retry loop and skip handling." }
+    ]
+  },
+  "lanes": [
+    { "id": "main", "label": "Execution phases" },
+    { "id": "waiting", "label": "Interruption & retry" },
+    { "id": "recovery", "label": "Recovery loop" },
+    { "id": "terminal", "label": "Terminal exits" }
+  ],
+  "states": [
+    { "id": "scheduled", "type": "start", "label": "Scheduled", "sublabel": "cron / trigger", "lane": "main", "col": 0, "step": "01", "tag": "entry" },
+    { "id": "queued", "type": "active", "label": "Queued", "sublabel": "LocalExecutor", "lane": "main", "col": 1, "step": "02", "tag": "queue" },
+    { "id": "running", "type": "active", "label": "Running", "sublabel": "task runtime", "lane": "main", "col": 2, "step": "03", "tag": "exec" },
+    { "id": "verifying", "type": "decision", "label": "Verifying", "sublabel": "task exit code", "lane": "main", "col": 3, "step": "04", "tag": "check" },
+    { "id": "success", "type": "success", "label": "Success", "sublabel": "exit code 0", "lane": "main", "col": 4, "step": "05", "tag": "done" },
+    { "id": "retrying", "type": "waiting", "label": "Up for Retry", "sublabel": "backoff delay", "lane": "waiting", "col": 0, "tag": "retry" },
+    { "id": "recovering", "type": "active", "label": "Auto Healing", "sublabel": "cleanup lock", "lane": "recovery", "col": 1, "tag": "recover" },
+    { "id": "skipped", "type": "waiting", "label": "Upstream Skip", "sublabel": "trigger rule skip", "lane": "waiting", "col": 2, "tag": "skip" },
+    { "id": "failed", "type": "failure", "label": "Failed", "sublabel": "retry exhausted", "lane": "terminal", "col": 0, "tag": "terminal" },
+    { "id": "aborted", "type": "failure", "label": "Aborted", "sublabel": "recovery failed", "lane": "terminal", "col": 1, "tag": "terminal" },
+    { "id": "skipped_exit", "type": "failure", "label": "Skipped", "sublabel": "upstream failed", "lane": "terminal", "col": 2, "tag": "terminal" }
+  ],
+  "transitions": [
+    { "from": "running", "to": "retrying", "variant": "security", "route": "straight", "fromSide": "bottom", "toSide": "top" },
+    { "from": "retrying", "to": "failed", "variant": "security", "route": "straight", "fromSide": "bottom", "toSide": "top" },
+    { "from": "verifying", "to": "recovering", "variant": "security", "route": "straight", "fromSide": "bottom", "toSide": "top" },
+    { "from": "recovering", "to": "aborted", "variant": "security", "route": "straight", "fromSide": "bottom", "toSide": "top" },
+    { "from": "success", "to": "skipped", "variant": "dashed", "route": "straight", "fromSide": "bottom", "toSide": "top" },
+    { "from": "skipped", "to": "skipped_exit", "variant": "emphasis", "route": "straight", "fromSide": "bottom", "toSide": "top" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "LocalExecutor Execution", "items": ["Tasks run directly in scheduler container with zero Celery overhead", "Deterministic transitions from Scheduled to Queued and Running"] },
+    { "dot": "amber", "title": "Exponential Retry Loop", "items": ["Transient network or DB timeouts transition to Up for Retry", "Retries are logged with automatic backoff delays"] },
+    { "dot": "rose", "title": "all_done Trigger Rule", "items": ["refresh_notify task uses trigger_rule='all_done'", "Ensures notifications fire whether upstream succeeded or failed"] }
+  ]
+}

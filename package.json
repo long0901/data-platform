@@ -1,0 +1,8 @@
+{
+  "name": "archetype-root",
+  "private": true,
+  "scripts": {
+    "docs:build": "node docs/architecture/build.mjs",
+    "docs:doctor": "node .agents/skills/archify/bin/archify.mjs doctor"
+  }
+}

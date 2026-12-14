@@ -1,0 +1,17 @@
+kind: dag
+version: 1
+
+metadata:
+  name: retail_ingest_landing_daily
+  description: "Landing zone filesystem sales target ingestion daily."
+
+spec:
+  schedule: '0 1 * * *'
+  start_date: '2026-06-01'
+  catchup: false
+  dlt_sources:
+    - filesystem_sales_targets
+  no_dbt: true
+  notify:
+    type: log
+    message: 'Landing zone sales targets refreshed'

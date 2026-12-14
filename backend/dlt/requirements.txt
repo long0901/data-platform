@@ -1,0 +1,13 @@
+dlt[sql_database,postgres,filesystem]==1.30.0
+fsspec>=2024.2.0
+psycopg2-binary==2.9.10
+pymysql==1.1.1
+pymssql==2.3.2
+# pandas + openpyxl ĐÃ BỎ: chỉ tồn tại để nuôi 3 transformer tự viết trong dlt_compiler
+# (parse_csv/parse_excel/parse_parquet). Nay dùng reader native của dlt.
+# duckdb thay chỗ pandas cho read_csv_duckdb: trả Arrow batch (đi thẳng PyArrow writer ->
+# COPY, không vòng qua dict Python) và tự gắn cột filename. Wheel ~21MB, không dep phụ —
+# nhẹ hơn pandas+numpy. Excel không còn hỗ trợ (dùng source_type: python nếu cần).
+duckdb==1.5.5
+python-dotenv==1.0.*
+pytest==8.3.*

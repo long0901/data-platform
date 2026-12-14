@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Safe dbt Model Preview Execution Flow",
+    "output": "safe-model-preview.sequence.html",
+    "viewBox": [920, 720],
+    "animation": "trace",
+    "quality_profile": "showcase",
+    "views": [
+      { "id": "preview-flow", "label": "Preview Flow", "focus": ["user", "web", "api", "dbt", "pg"], "note": "Safe model preview execution using dbt show." }
+    ]
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "Analyst", "sublabel": "Browser" },
+    { "id": "web", "type": "frontend", "label": "dbt Studio", "sublabel": "Next.js 16" },
+    { "id": "api", "type": "backend", "label": "Platform API", "sublabel": "FastAPI" },
+    { "id": "dbt", "type": "backend", "label": "dbt Runner", "sublabel": "v1.11 Core" },
+    { "id": "pg", "type": "database", "label": "Postgres", "sublabel": "dbt_user" }
+  ],
+  "segments": [
+    { "from": 150, "to": 300, "label": "1. Request & Dispatch" },
+    { "from": 320, "to": 480, "label": "2. Safe SQL Show Execution" },
+    { "from": 500, "to": 640, "label": "3. Result Rendering" }
+  ],
+  "messages": [
+    { "id": "click-prev", "from": "user", "to": "web", "y": 175, "label": "Click Preview Model", "variant": "default" },
+    { "id": "post-prev", "from": "web", "to": "api", "y": 208, "label": "POST /api/dbt/preview", "variant": "emphasis" },
+    { "id": "exec-show", "from": "api", "to": "dbt", "y": 240, "label": "dbt show --limit 5", "variant": "emphasis" },
+    { "id": "run-sql", "from": "dbt", "to": "pg", "y": 340, "label": "SELECT * FROM model LIMIT 5", "variant": "security" },
+    { "id": "pg-rows", "from": "pg", "to": "dbt", "y": 380, "label": "Return 5 preview rows", "variant": "return" },
+    { "id": "dbt-json", "from": "dbt", "to": "api", "y": 420, "label": "Parse dbt show table JSON", "variant": "return" },
+    { "id": "api-resp", "from": "api", "to": "web", "y": 520, "label": "200 JSON: columns + 5 rows", "variant": "return" },
+    { "id": "render-grid", "from": "web", "to": "user", "y": 560, "label": "Render preview table", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "web", "from": 175, "to": 570, "type": "frontend" },
+    { "participant": "api", "from": 208, "to": 530, "type": "backend" },
+    { "participant": "dbt", "from": 240, "to": 430, "type": "backend" },
+    { "participant": "pg", "from": 335, "to": 390, "type": "database" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Safe Model Preview", "items": ["Uses dbt show --limit 5 to query the first 5 records without full table scans", "Never uses dbt --empty on materialized tables to prevent data truncation"] },
+    { "dot": "rose", "title": "Zero Side Effects", "items": ["Read-only execution with no schema modifications", "Protects production warehouse tables from accidental mutations"] },
+    { "dot": "cyan", "title": "Fast Column Inspection", "items": ["Returns exact PostgreSQL column data types and sample values", "Enables rapid iteration on SQL transforms in dbt Studio"] }
+  ]
+}

@@ -1,0 +1,13 @@
+kind: dag
+version: 1
+metadata:
+  name: demo_customer_sales
+spec:
+  dag_id: demo_customer_sales
+  schedule: '*/5 * * * *'
+  catchup: false
+  dlt_sources:
+    - customers_src
+    - orders_src
+  dbt_selector: 'tag:sales'
+  notify_command: "echo 'sales refresh done'"

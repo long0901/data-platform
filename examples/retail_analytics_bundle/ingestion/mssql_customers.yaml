@@ -1,0 +1,16 @@
+kind: dlt_source
+version: 1
+
+metadata:
+  name: mssql_customers
+  description: CRM customer master (SQL Server)
+
+spec:
+  source_type: sql
+  connection: mssql_analytics
+  source_schema: dbo
+  table: customers
+  dest_table: crm_customers
+  primary_key: customer_id
+  incremental_key: updated_at
+  write_disposition: merge

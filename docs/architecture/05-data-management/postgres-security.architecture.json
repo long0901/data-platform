@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "PostgreSQL 18 Multi-DB, Schemas & Security Roles",
+    "output": "postgres-security.architecture.html",
+    "quality_profile": "showcase",
+    "views": [
+      { "id": "full-security", "label": "Security Overview", "focus": ["airflow_role", "dlt_role", "dbt_role", "bi_role", "db_airflow", "schema_raw", "schema_mart"], "note": "Review 4-role least privilege model across 2 DBs and 5 schemas." },
+      { "id": "dwh-layers", "label": "DWH Layer Schemas", "focus": ["schema_raw", "schema_staging", "schema_dwh", "schema_mart", "dbt_role", "bi_role"], "note": "Inspect data layer isolation within the dwh database." }
+    ]
+  },
+  "components": [
+    { "id": "airflow_role", "type": "security", "label": "airflow_user", "sublabel": "Airflow Metadata", "pos": [40, 100], "size": [150, 60], "tag": "db: airflow" },
+    { "id": "dlt_role", "type": "security", "label": "dlt_user", "sublabel": "Ingestion Writer", "pos": [40, 240], "size": [150, 60], "tag": "raw schemas" },
+    { "id": "db_airflow", "type": "database", "label": "DB: airflow", "sublabel": "Metadata Storage", "pos": [290, 100], "size": [170, 60], "tag": "airflow_user" },
+    { "id": "schema_raw", "type": "database", "label": "schema: raw", "sublabel": "Production ingestion", "pos": [290, 240], "size": [170, 60], "tag": "dlt_user: W" },
+    { "id": "schema_smoke", "type": "database", "label": "schema: raw_smoke", "sublabel": "Smoke test isolation", "pos": [290, 380], "size": [170, 60], "tag": "test runs" },
+    { "id": "dbt_role", "type": "security", "label": "dbt_user", "sublabel": "Transformation", "pos": [550, 100], "size": [170, 60], "tag": "4-layer DWH" },
+    { "id": "schema_staging", "type": "database", "label": "schema: staging", "sublabel": "Cleanse views", "pos": [550, 240], "size": [170, 60], "tag": "dbt_user: W" },
+    { "id": "schema_dwh", "type": "database", "label": "schema: dwh", "sublabel": "fct_* & dim_* tables", "pos": [550, 380], "size": [170, 60], "tag": "dbt_user: W" },
+    { "id": "bi_role", "type": "security", "label": "bi_user", "sublabel": "BI & Analytics", "pos": [810, 240], "size": [170, 60], "tag": "RO: mart" },
+    { "id": "schema_mart", "type": "database", "label": "schema: mart", "sublabel": "Executive KPIs & views", "pos": [810, 380], "size": [170, 60], "tag": "bi_user: RO" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "PostgreSQL 18 Instance (:5432)", "wraps": ["db_airflow", "schema_raw", "schema_smoke", "schema_staging", "schema_dwh", "schema_mart"] },
+    { "kind": "security-group", "label": "Database Roles & Principals", "wraps": ["airflow_role", "dlt_role", "dbt_role", "bi_role"] }
+  ],
+  "connections": [
+    { "id": "airflow-db", "from": "airflow_role", "to": "db_airflow", "label": "owner", "variant": "emphasis" },
+    { "id": "dlt-raw", "from": "dlt_role", "to": "schema_raw", "label": "write raw", "variant": "emphasis" },
+    { "id": "dlt-smoke", "from": "dlt_role", "to": "schema_smoke", "label": "write smoke", "fromSide": "bottom", "toSide": "left", "variant": "default" },
+    { "id": "raw-to-stg", "from": "schema_raw", "to": "schema_staging", "label": "source() ref", "variant": "emphasis" },
+    { "id": "dbt-manage", "from": "dbt_role", "to": "schema_staging", "label": "builds", "fromSide": "bottom", "toSide": "top", "labelDy": 25, "variant": "emphasis" },
+    { "id": "stg-to-dwh", "from": "schema_staging", "to": "schema_dwh", "label": "dbt ref", "fromSide": "bottom", "toSide": "top", "labelDy": 25 },
+    { "id": "dwh-to-mart", "from": "schema_dwh", "to": "schema_mart", "label": "dbt ref", "variant": "emphasis" },
+    { "id": "bi-mart", "from": "bi_role", "to": "schema_mart", "label": "SELECT only", "fromSide": "bottom", "toSide": "top", "labelDy": 25, "variant": "emphasis" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "2 Database Separation", "items": ["airflow DB is strictly isolated from business dwh DB", "Airflow scheduler cannot access raw or mart data"] },
+    { "dot": "cyan", "title": "4 Role Least Privilege", "items": ["dlt_user can only write to raw schemas", "dbt_user reads raw and writes staging/dwh/mart", "bi_user is strictly restricted to SELECT on mart schema"] },
+    { "dot": "rose", "title": "Schema Boundaries", "items": ["raw_smoke schema isolates test runs completely", "Zero risk of test records leaking into analytics marts"] }
+  ]
+}

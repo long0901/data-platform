@@ -1,0 +1,21 @@
+kind: metabase_question
+version: 1
+metadata:
+  name: table_regional_sales_detailed
+  title: "Bảng Kê Chi Tiết Doanh Số & Đơn Hàng Khu Vực"
+  collection: retail_analytics
+
+spec:
+  display: table
+  model_ref: mart_regional_sales
+  query: |
+    SELECT
+      region AS "Khu Vực",
+      entity_code AS "Pháp Nhân",
+      category_name AS "Ngành Hàng",
+      sum(units_sold) AS "Số Lượng Bán",
+      sum(completed_orders) AS "Đơn Hoàn Tất",
+      sum(gross_revenue) AS "Doanh Thu (VND)"
+    FROM {{ ref('mart_regional_sales') }}
+    GROUP BY 1, 2, 3
+    ORDER BY 6 DESC

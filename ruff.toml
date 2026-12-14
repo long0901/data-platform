@@ -1,0 +1,37 @@
+# Archetype Data Platform - Quality Gate Ruff Configuration
+target-version = "py312"
+line-length = 120
+
+[lint]
+select = [
+    "E",      # pycodestyle
+    "W",      # pycodestyle warnings
+    "F",      # Pyflakes
+    "I",      # isort
+    "UP",     # pyupgrade
+    "B",      # flake8-bugbear
+    "S",      # flake8-bandit
+    "AIR",    # Apache Airflow
+    "ASYNC",  # flake8-async
+    "PERF",   # Perflint
+    "T20",    # flake8-print
+    "C90",    # mccabe
+    "RUF",    # Ruff-specific rules
+]
+ignore = [
+    "E501",                   # Line length is handled by the formatter and long URLs/docs are valid
+    "E741",                   # Short loop variables are used in compact data-processing expressions
+    "E402",                   # Intentional deferred imports configure optional/runtime integrations
+    "B008",                   # FastAPI/Pydantic declarations use call expressions as parameter metadata
+]
+
+[lint.mccabe]
+max-complexity = 60           # Threshold for God-function cyclomatic complexity
+
+[lint.per-file-ignores]
+"**/tests/*" = ["C901", "T201"]
+"**/scratch/*" = ["C901", "T201"]
+"**/scripts/*" = ["T201"]
+"**/backend/airflow/dags/*" = ["T201"]  # Airflow captures task stdout
+"**/bundle/validator.py" = ["C901"]
+"**/ai/gateway_router.py" = ["C901"]

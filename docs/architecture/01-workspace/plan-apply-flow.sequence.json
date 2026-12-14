@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Workspace Plan, Apply & Rollback API Flow",
+    "output": "plan-apply-flow.sequence.html",
+    "viewBox": [920, 800],
+    "animation": "trace",
+    "quality_profile": "showcase",
+    "views": [
+      { "id": "plan-review", "label": "Plan & Review", "focus": ["user", "web", "api", "diff", "disk"], "note": "Upload bundle and compute declarative zipper diff." },
+      { "id": "apply-swap", "label": "Apply & Atomic Swap", "focus": ["user", "web", "api", "disk", "pg"], "note": "Compile bundle, write version and atomically swap symlink." },
+      { "id": "rollback-flow", "label": "Instant Rollback", "focus": ["user", "web", "api", "disk"], "note": "Re-point current symlink to previous version with zero downtime." }
+    ]
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "Operator", "sublabel": "Browser" },
+    { "id": "web", "type": "frontend", "label": "Web UI", "sublabel": "Next.js 16" },
+    { "id": "api", "type": "backend", "label": "Platform API", "sublabel": "FastAPI" },
+    { "id": "diff", "type": "backend", "label": "Zipper Diff", "sublabel": "Engine" },
+    { "id": "disk", "type": "cloud", "label": "Workspace", "sublabel": "./workspace" },
+    { "id": "pg", "type": "database", "label": "Catalog DB", "sublabel": "Postgres" }
+  ],
+  "segments": [
+    { "from": 150, "to": 330, "label": "1. Plan & Review Phase" },
+    { "from": 350, "to": 540, "label": "2. Apply & Atomic Swap Phase" },
+    { "from": 560, "to": 700, "label": "3. Instant Rollback Phase" }
+  ],
+  "messages": [
+    { "id": "upload-bundle", "from": "user", "to": "web", "y": 175, "label": "Upload bundle.zip", "variant": "default" },
+    { "id": "post-plan", "from": "web", "to": "api", "y": 208, "label": "POST /api/plan", "variant": "emphasis" },
+    { "id": "compute-diff", "from": "api", "to": "diff", "y": 240, "label": "Validate & diff", "variant": "default" },
+    { "id": "save-plan", "from": "diff", "to": "disk", "y": 272, "label": "Write plans/<plan_id>", "variant": "dashed" },
+    { "id": "plan-resp", "from": "api", "to": "web", "y": 302, "label": "200 OK: plan_id", "variant": "return" },
+    { "id": "show-diff", "from": "web", "to": "user", "y": 328, "label": "Show Zipper Diff", "variant": "return" },
+    { "id": "confirm-apply", "from": "user", "to": "web", "y": 372, "label": "Click Apply", "variant": "default" },
+    { "id": "post-apply", "from": "web", "to": "api", "y": 405, "label": "POST /api/apply {plan_id}", "variant": "emphasis" },
+    { "id": "build-version", "from": "api", "to": "disk", "y": 438, "label": "Compile -> versions/<id>", "variant": "dashed" },
+    { "id": "swap-symlink", "from": "api", "to": "disk", "y": 472, "label": "os.replace(current -> version)", "variant": "emphasis" },
+    { "id": "sync-catalog", "from": "api", "to": "pg", "y": 505, "label": "Sync catalog", "variant": "default" },
+    { "id": "apply-resp", "from": "api", "to": "web", "y": 535, "label": "200 OK: apply_id", "variant": "return" },
+    { "id": "req-rollback", "from": "user", "to": "web", "y": 582, "label": "Select history version", "variant": "default" },
+    { "id": "post-rollback", "from": "web", "to": "api", "y": 615, "label": "POST /api/rollback/{id}", "variant": "security" },
+    { "id": "re-point-symlink", "from": "api", "to": "disk", "y": 645, "label": "Atomic swap current", "variant": "emphasis" },
+    { "id": "rollback-resp", "from": "api", "to": "web", "y": 678, "label": "200 OK: restored", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "web", "from": 175, "to": 685, "type": "frontend" },
+    { "participant": "api", "from": 208, "to": 680, "type": "backend" },
+    { "participant": "diff", "from": 238, "to": 280, "type": "backend" },
+    { "participant": "disk", "from": 268, "to": 655, "type": "cloud" },
+    { "participant": "pg", "from": 500, "to": 520, "type": "database" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Terraform-Style Plan", "items": ["POST /api/plan is strictly read-only and calculates zipper diff", "Stores immutable plan artifact without touching active runtime"] },
+    { "dot": "emerald", "title": "Atomic Apply Swap", "items": ["POST /api/apply rejects stale plans if current changed", "Compiles bundle then swaps current symlink atomically via os.replace"] },
+    { "dot": "rose", "title": "Instant Rollback", "items": ["Rollback re-points current symlink directly to any retained version", "Zero build time required for rollback"] }
+  ]
+}

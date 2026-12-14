@@ -1,0 +1,25 @@
+.git
+.env
+.env.*
+platform-connections.env
+platform-connections.env.*
+**/.venv
+**/__pycache__
+**/.pytest_cache
+
+# backend secrets & runtime logs/targets (Task 14 §G / Security fix)
+backend/dlt/.dlt/secrets.toml
+backend/dbt/profiles.yml
+backend/dbt/logs
+backend/dbt/target
+backend/airflow/logs
+workspace
+*.log
+docs
+backups
+
+# frontend (Next.js) build artifacts
+frontend/node_modules
+frontend/.next
+frontend/public/monaco
+frontend/*.tsbuildinfo

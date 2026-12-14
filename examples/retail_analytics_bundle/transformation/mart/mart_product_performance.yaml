@@ -1,0 +1,39 @@
+kind: dbt_model
+version: 1
+
+metadata:
+  name: mart_product_performance
+  description: "Product sales, margin proxy and review sentiment indicators."
+
+spec:
+  layer: mart
+  materialized: table
+  rls: true
+  sql: |
+    with sales as (
+      select product_id, entity_code, region, category_name,
+        sum(quantity) filter (where order_status='completed') as units_sold,
+        sum(line_revenue) filter (where order_status='completed') as gross_revenue,
+        sum(line_cost) filter (where order_status='completed') as total_cost,
+        sum(line_margin) filter (where order_status='completed') as gross_margin
+      from {{ ref('fct_order_items') }} group by 1,2,3,4
+    ), reviews as (
+      select product_id, round(avg(rating),2) as average_rating, count(*) as review_count
+      from {{ ref('fct_product_reviews') }} group by 1
+    )
+    select s.entity_code, s.region, s.product_id, p.sku, p.product_name, s.category_name, s.units_sold, s.gross_revenue,
+      s.gross_margin,
+      round(100.0 * s.gross_margin / nullif(s.gross_revenue,0), 2) as margin_pct,
+      coalesce(r.average_rating,0) as average_rating, coalesce(r.review_count,0) as review_count
+    from sales s join {{ ref('dim_products') }} p using (product_id) left join reviews r using (product_id)
+  tests:
+    entity_code:
+      - not_null
+    region:
+      - not_null
+    product_id:
+      - not_null
+  indexes:
+    - columns: [entity_code, region]
+    - columns: [product_id]
+    - columns: [category_name]

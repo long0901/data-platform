@@ -1,0 +1,19 @@
+kind: metabase_question
+version: 1
+metadata:
+  name: chart_gross_margin_rating_by_category
+  title: "Lợi Nhuận Gộp & Đánh Giá Theo Ngành Hàng"
+  collection: retail_analytics
+
+spec:
+  display: bar
+  model_ref: mart_product_performance
+  query: |
+    SELECT
+      category_name,
+      sum(gross_margin) AS total_margin,
+      round(avg(average_rating),
+      2) AS avg_rating
+    FROM {{ ref('mart_product_performance') }}
+    GROUP BY 1
+    ORDER BY total_margin DESC

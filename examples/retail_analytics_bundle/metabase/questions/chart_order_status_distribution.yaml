@@ -1,0 +1,14 @@
+kind: metabase_question
+version: 1
+metadata:
+  name: chart_order_status_distribution
+  title: "Cơ Cấu Trạng Thái Đơn Hàng"
+  collection: retail_analytics
+
+spec:
+  display: pie
+  model_ref: mart_executive_daily_kpis
+  query: |
+    SELECT u.status, sum(u.count) AS count
+    FROM {{ ref('mart_executive_daily_kpis') }} CROSS JOIN LATERAL (VALUES ('Hoàn tất', mart_executive_daily_kpis.completed_orders), ('Hủy bỏ', mart_executive_daily_kpis.cancelled_orders), ('Trả hàng', mart_executive_daily_kpis.returned_orders)) AS u(status, count)
+    GROUP BY 1

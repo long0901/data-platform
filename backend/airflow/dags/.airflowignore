@@ -1,0 +1,5 @@
+# Airflow 3.3 mặc định core.dag_ignore_file_syntax = glob.
+# platform_runtime/ là MODULE dùng chung, không phải DAG — không liệt kê ở đây thì
+# dag-processor sẽ parse nó như DAG file và log "No DAGs found" mỗi chu kỳ scan.
+platform_runtime
+platform_runtime/*

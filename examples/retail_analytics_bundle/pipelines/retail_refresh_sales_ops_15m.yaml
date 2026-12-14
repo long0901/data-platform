@@ -1,0 +1,16 @@
+kind: dag
+version: 1
+
+metadata:
+  name: retail_refresh_sales_ops_15m
+  description: Refresh the near-real-time sales operations mart after OMS ingestion.
+
+spec:
+  schedule: '5,20,35,50 * * * *'
+  start_date: '2026-06-01'
+  catchup: false
+  refresh_targets:
+    - mart_regional_sales
+  notify:
+    type: log
+    message: 'Sales operations mart refreshed'

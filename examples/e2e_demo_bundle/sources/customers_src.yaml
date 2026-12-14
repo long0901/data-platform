@@ -1,0 +1,12 @@
+kind: dlt_source
+version: 1
+metadata:
+  name: customers_src
+spec:
+  source_type: mysql
+  connection: mysql_orders
+  table: customers
+  dest_table: customers
+  primary_key: customer_id
+  incremental_key: updated_at
+  write_disposition: merge

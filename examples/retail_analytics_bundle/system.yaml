@@ -1,0 +1,6 @@
+kind: system
+version: 1
+metadata:
+  name: retail_analytics
+  description: Production-style multi-entity retail analytics demo for Metabase with protected RLS marts.
+spec: {}

@@ -1,0 +1,18 @@
+kind: metabase_question
+version: 1
+metadata:
+  name: chart_category_daily_revenue_trend
+  title: "Xu Hướng Doanh Thu Từng Ngành Hàng Theo Ngày"
+  collection: retail_analytics
+
+spec:
+  display: line
+  model_ref: mart_regional_sales
+  query: |
+    SELECT
+      order_date,
+      category_name,
+      sum(gross_revenue) AS revenue
+    FROM {{ ref('mart_regional_sales') }}
+    GROUP BY 1, 2
+    ORDER BY 1

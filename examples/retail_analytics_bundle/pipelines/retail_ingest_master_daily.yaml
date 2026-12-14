@@ -1,0 +1,18 @@
+kind: dag
+version: 1
+
+metadata:
+  name: retail_ingest_master_daily
+  description: "Customer and store master-data ingestion daily."
+
+spec:
+  schedule: '0 0 * * *'
+  start_date: '2026-06-01'
+  catchup: false
+  dlt_sources:
+    - mssql_customers
+    - mssql_stores
+  no_dbt: true
+  notify:
+    type: log
+    message: 'Retail master data refreshed'

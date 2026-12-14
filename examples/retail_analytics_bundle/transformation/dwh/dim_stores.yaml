@@ -1,0 +1,28 @@
+kind: dbt_model
+version: 1
+
+metadata:
+  name: dim_stores
+  description: Store and legal-entity dimension.
+
+spec:
+  layer: dwh
+  materialized: table
+  sql: |
+    select
+      store_id,
+      store_name,
+      city,
+      region,
+      entity_code,
+      opened_at,
+      updated_at
+    from {{ ref('stg_stores') }}
+  tests:
+    store_id:
+      - not_null
+      - unique
+    entity_code:
+      - not_null
+  indexes:
+    - columns: [entity_code]
