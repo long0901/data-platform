@@ -61,6 +61,7 @@ export interface SourceFormModalProps {
   onClose: () => void;
   onSuccess: (triggeredRun?: any) => void;
   defaultType?: "database" | "filesystem";
+  defaultConnection?: string;
   initialData?: {
     name?: string;
     pipeline?: string;
@@ -86,7 +87,7 @@ export function SourceFormModal(props: SourceFormModalProps) {
     ? `file_${props.presetFromFile.filename}`
     : props.initialData?.name
     ? `${props.initialData.isClone ? "clone" : "edit"}_${props.initialData.name}`
-    : `new_${props.defaultType || "source"}`;
+    : `new_${props.defaultType || "source"}_${props.defaultConnection || ""}`;
   return <SourceFormModalContent key={modalKey} {...props} />;
 }
 
@@ -111,6 +112,7 @@ function SourceFormModalContent({
   onClose,
   onSuccess,
   defaultType,
+  defaultConnection,
   initialData,
   presetFromFile,
 }: SourceFormModalProps) {
@@ -188,7 +190,7 @@ function SourceFormModalContent({
 
   // Database fields
   const [connection, setConnection] = useState<string>(() => {
-    return String(initialData?.spec?.connection || "");
+    return String(initialData?.spec?.connection || defaultConnection || "");
   });
   const [sourceSchema, setSourceSchema] = useState<string>(() => {
     return String(initialData?.spec?.source_schema || "");
@@ -613,26 +615,24 @@ function SourceFormModalContent({
       }
       setSaveAndRunLoading(true);
       try {
-        const runRes = await apiDirectFileImport({
+        await apiRecordFileImportLog({
+          filename: targetFilePath.split("/").pop() || targetFilePath,
           file_path: targetFilePath,
+          format: fileFormat.toUpperCase(),
           dest_table: targetDestTable,
           write_disposition: writeDisposition,
           primary_key: primaryKey,
           columns_map: Object.keys(columnsMap).length > 0 ? columnsMap : undefined,
           entity_code: entityCode.trim() || undefined,
           entity_column: entityColumn.trim() || undefined,
-          with_dbt: runDownstreamDbt,
+          status: "configured",
         });
 
-        showToast(`Direct file import triggered: '${targetFilePath}' -> raw.${targetDestTable}!`, "success");
-        onSuccess({
-          dag_id: runRes.dag_id,
-          dag_run_id: runRes.dag_run_id,
-          taskId: "dlt_ingest",
-          sourceName: name.trim() || targetDestTable,
-          destTable: targetDestTable,
-          isTestRun: false,
-        });
+        showToast(
+          `Saved configuration for '${targetFilePath}' -> raw.${targetDestTable}. Click Test Mock or Live Run to execute.`,
+          "success"
+        );
+        onSuccess();
         onClose();
       } catch (err: unknown) {
         showToast(err instanceof Error ? err.message : String(err), "error");
@@ -757,7 +757,7 @@ function SourceFormModalContent({
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. mssql_sales_orders, pg_analytics_users, sales_csv"
+                placeholder="e.g. erp_sales_orders, crm_customers, sales_csv"
                 disabled={Boolean(initialData?.name && !initialData?.isClone)}
                 required
               />
@@ -794,7 +794,7 @@ function SourceFormModalContent({
                       <Input
                         value={connection}
                         onChange={(e) => setConnection(e.target.value)}
-                        placeholder="e.g. mssql_analytics, pg_analytics, mysql_orders"
+                        placeholder="Create a Database Connection first (e.g. erp_postgres)"
                         required
                       />
                     )}
@@ -1289,8 +1289,8 @@ function SourceFormModalContent({
                 )}
                 <span>
                   {saveAndRunLoading
-                    ? (sourceType === "filesystem" ? "Importing to RAW..." : "Saving & Triggering...")
-                    : (sourceType === "filesystem" ? "Import Directly to RAW Layer" : "Save & Run Ingestion")}
+                    ? (sourceType === "filesystem" ? "Saving Config..." : "Saving & Triggering...")
+                    : (sourceType === "filesystem" ? "Save Configuration" : "Save & Run Ingestion")}
                 </span>
               </Button>
             </div>

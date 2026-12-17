@@ -63,8 +63,8 @@ def require_airflow_creds(settings: Settings) -> tuple[str, str]:
     """Fail rõ ràng TẠI NƠI DÙNG (mục 11: không default admin/admin)."""
     if not settings.airflow_username or not settings.airflow_password:
         raise RuntimeError(
-            "PLATFORM_AIRFLOW_USERNAME / PLATFORM_AIRFLOW_PASSWORD bắt buộc khi gọi "
-            "Airflow REST — không có default. Set qua env khi chạy."
+            "PLATFORM_AIRFLOW_USERNAME / PLATFORM_AIRFLOW_PASSWORD are required when calling "
+            "Airflow REST API — no default credentials. Set them via environment variables."
         )
     return settings.airflow_username, settings.airflow_password
 
@@ -73,8 +73,8 @@ def require_pg_creds(settings: Settings) -> tuple[str, int, str, str, str]:
     """Fail rõ ràng TẠI NƠI DÙNG cho kết nối PostgreSQL DWH."""
     if not settings.pg_username or not settings.pg_password:
         raise RuntimeError(
-            "PLATFORM_PG_USERNAME / PLATFORM_PG_PASSWORD bắt buộc khi thao tác Postgres Catalog "
-            "— không có default. Set qua env khi chạy."
+            "PLATFORM_PG_USERNAME / PLATFORM_PG_PASSWORD are required for Postgres Catalog operations "
+            "— no default credentials. Set them via environment variables."
         )
     return (
         settings.pg_host,
@@ -93,7 +93,7 @@ def validate_startup_config(settings: Settings) -> None:
     # 1. Cổng DB hợp lệ
     if not (1 <= settings.pg_port <= 65535):
         raise RuntimeError(
-            f"CRITICAL CONFIGURATION ERROR: Cổng kết nối Postgres không hợp lệ: {settings.pg_port} (yêu cầu 1-65535)"
+            f"CRITICAL CONFIGURATION ERROR: Invalid Postgres port: {settings.pg_port} (must be 1-65535)"
         )
 
     # 2. Kiểm tra thư mục workspace
@@ -101,10 +101,10 @@ def validate_startup_config(settings: Settings) -> None:
         ws = Path(settings.workspace_dir)
         ws.mkdir(parents=True, exist_ok=True)
         if not ws.is_dir():
-            raise RuntimeError(f"Path '{settings.workspace_dir}' không phải là thư mục.")
+            raise RuntimeError(f"Path '{settings.workspace_dir}' is not a directory.")
     except Exception as e:
         raise RuntimeError(
-            f"CRITICAL CONFIGURATION ERROR: PLATFORM_WORKSPACE_DIR '{settings.workspace_dir}' không hợp lệ hoặc không có quyền truy cập: {e}"
+            f"CRITICAL CONFIGURATION ERROR: PLATFORM_WORKSPACE_DIR '{settings.workspace_dir}' is invalid or inaccessible: {e}"
         ) from e
 
     # 3. Chế độ Production: cấm token rỗng hoặc token mặc định nguy hiểm
@@ -112,11 +112,11 @@ def validate_startup_config(settings: Settings) -> None:
     if env_mode in ("production", "prod"):
         if not settings.api_token or not settings.api_token.strip():
             raise RuntimeError(
-                "CRITICAL CONFIGURATION ERROR: Trong môi trường Production, PLATFORM_API_TOKEN "
-                "bắt buộc phải được cấu hình và không được để trống!"
+                "CRITICAL CONFIGURATION ERROR: In Production mode, PLATFORM_API_TOKEN "
+                "must be configured and cannot be empty."
             )
         if settings.api_token.lower() in ("admin", "123456", "password", "secret", "changeme"):
             raise RuntimeError(
-                f"CRITICAL CONFIGURATION ERROR: Trong môi trường Production, PLATFORM_API_TOKEN "
-                f"không được sử dụng mật khẩu yếu/mặc định '{settings.api_token}'! Hãy cấu hình chuỗi token bảo mật cao."
+                f"CRITICAL CONFIGURATION ERROR: In Production mode, PLATFORM_API_TOKEN "
+                f"cannot use a weak/default secret '{settings.api_token}'. Configure a strong token."
             )

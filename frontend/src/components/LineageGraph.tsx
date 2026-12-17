@@ -676,10 +676,6 @@ function InnerLineageGraph({
             <span>{data.origin === "manifest" ? "dbt manifest" : "inferred lineage"}</span>
           </div>
 
-          <span className="text-2xs text-text-secondary" title="Nodes and relationships in the current graph">
-            {data.nodes.length} nodes · {data.edges.length} relationships
-          </span>
-
           {/* Hops Selector (Adjacent to Search and Manifest Badge) */}
           {effectiveSelectedId && (
             <div className="flex items-center gap-1 rounded bg-bg px-1.5 py-0.5 border border-border/50">

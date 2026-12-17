@@ -15,11 +15,15 @@ import {
   Network,
   Loader2,
   PanelLeft,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { StatusBadge, type BadgeStatus } from "@/components/ui/StatusBadge";
 import { StatusHistoryDots, type StatusRunItem } from "@/components/ui/StatusHistoryDots";
 import type { SourceRuntimeStatus, DagRunRecord } from "@/lib/api";
 import { runtimeConfig } from "@/shared/config/runtime";
+import { useResizableSidebar } from "@/shared/lib/useResizableSidebar";
+import { SidebarResizeHandle } from "@/components/layout/SidebarResizeHandle";
 import { formatRelativeTime } from "@/lib/format";
 
 export interface ConnectionGroup {
@@ -27,6 +31,10 @@ export interface ConnectionGroup {
   type: string;
   isMultiEntity: boolean;
   sources: SourceRuntimeStatus[];
+  managed?: boolean;
+  dbType?: string;
+  host?: string;
+  database?: string;
 }
 
 interface IngestionSidebarProps {
@@ -34,6 +42,10 @@ interface IngestionSidebarProps {
   selectedSourceName: string | null;
   onSelectSource: (sourceName: string) => void;
   onNewSource: () => void;
+  onNewConnection?: () => void;
+  onEditConnection?: (connName: string) => void;
+  onDeleteConnection?: (connName: string) => void;
+  onAddSourceForConnection?: (connName: string) => void;
   onRefresh: () => void;
   isLoading: boolean;
   recentRuns?: DagRunRecord[];
@@ -79,6 +91,10 @@ export function IngestionSidebar({
   selectedSourceName,
   onSelectSource,
   onNewSource,
+  onNewConnection,
+  onEditConnection,
+  onDeleteConnection,
+  onAddSourceForConnection,
   onRefresh,
   isLoading,
   recentRuns = [],
@@ -101,6 +117,8 @@ export function IngestionSidebar({
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedConnections, setExpandedConnections] = useState<Record<string, boolean>>({});
   const [historyExpanded, setHistoryExpanded] = useState(true);
+  const { width: sidebarWidth, isResizing, handleStartResize, handleResetWidth } =
+    useResizableSidebar("dp_ingestion_sidebar_width");
 
   // Khởi tạo trạng thái mở/đóng từ localStorage
   useEffect(() => {
@@ -174,9 +192,10 @@ export function IngestionSidebar({
 
   return (
     <aside
-      className={`w-tree-panel shrink-0 border-r border-border bg-surface flex-col h-full select-none ${
+      style={{ width: isCollapsed ? undefined : `${sidebarWidth}px` }}
+      className={`shrink-0 border-r border-border bg-surface flex-col h-full select-none relative ${
         isCollapsed ? "hidden" : "hidden md:flex"
-      }`}
+      } ${isResizing ? "transition-none" : "transition-width duration-75"}`}
     >
       {/* Top: Search & Header */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0">
@@ -222,8 +241,8 @@ export function IngestionSidebar({
                 type="button"
                 id="btn-dlt-collapse-sidebar"
                 onClick={onToggleCollapse}
-                aria-label="Thu gọn danh mục sources"
-                title="Thu gọn danh mục sources"
+                aria-label="Collapse sources catalog"
+                title="Collapse sources catalog"
                 className="flex size-6 items-center justify-center rounded p-1 text-text-secondary hover:bg-bg hover:text-text-primary transition-colors cursor-pointer"
               >
                 <PanelLeft size={14} aria-hidden="true" />
@@ -239,27 +258,50 @@ export function IngestionSidebar({
           </span>
           <button
             type="button"
-            onClick={onNewSource}
+            onClick={onNewConnection || onNewSource}
             className="flex items-center gap-1 text-xs font-medium text-text-secondary hover:text-primary transition-colors cursor-pointer"
           >
             <Plus size={16} aria-hidden="true" />
-            <span>{newButtonLabel || "New"}</span>
+            <span>{newButtonLabel || (onNewConnection ? "New Connection" : "New")}</span>
           </button>
         </div>
 
         {/* Connection Accordions */}
         <div className="space-y-3">
           {filteredGroups.length === 0 ? (
-            <div className="p-4 text-center text-xs text-text-secondary">
-              {emptyMessage || "No database sources found"}
+            <div className="rounded-lg border border-dashed border-border p-4 text-center space-y-2">
+              <p className="text-xs text-text-secondary">
+                {emptyMessage || "No database connections configured yet."}
+              </p>
+              {onNewConnection && (
+                <button
+                  type="button"
+                  onClick={onNewConnection}
+                  className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-2xs font-medium text-white hover:bg-primary/90 transition-colors cursor-pointer"
+                >
+                  <Plus size={13} aria-hidden="true" />
+                  <span>Add Database Connection</span>
+                </button>
+              )}
             </div>
           ) : (
             filteredGroups.map((group) => {
               const isOpen = expandedConnections[group.name] ?? true;
+              const dbBadge =
+                group.dbType === "postgres"
+                  ? "PG"
+                  : group.dbType === "mysql"
+                  ? "MySQL"
+                  : group.dbType === "mssql"
+                  ? "MSSQL"
+                  : null;
               return (
                 <div key={group.name} className="space-y-0.5">
                   {/* Connection Header Accordion */}
-                  <div className="flex w-full items-center justify-between rounded px-2 py-1 text-left text-xs font-semibold uppercase tracking-wider text-text-secondary hover:bg-bg/50">
+                  <div
+                    className="group/conn flex w-full items-center justify-between rounded px-2 py-1 text-left text-xs font-semibold uppercase tracking-wider text-text-secondary hover:bg-bg/50"
+                    title={group.host ? `${group.dbType || group.type}://${group.host}/${group.database || ""}` : group.name}
+                  >
                     <button
                       type="button"
                       onClick={() => toggleConnection(group.name)}
@@ -270,8 +312,52 @@ export function IngestionSidebar({
                       <span className="truncate text-xs font-semibold uppercase tracking-wider text-text-secondary">
                         {group.name}
                       </span>
+                      {dbBadge && (
+                        <span className="shrink-0 rounded bg-bg border border-border px-1 py-0.5 text-3xs font-mono font-medium text-text-muted normal-case">
+                          {dbBadge}
+                        </span>
+                      )}
                     </button>
-                    <div className="flex items-center gap-1 shrink-0 ml-1.5">
+                    <div className="flex items-center gap-0.5 shrink-0 ml-1">
+                      {onAddSourceForConnection && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onAddSourceForConnection(group.name);
+                          }}
+                          className="flex size-5 items-center justify-center rounded p-0.5 text-text-secondary opacity-0 group-hover/conn:opacity-100 hover:bg-primary-light hover:text-primary transition-all cursor-pointer"
+                          title={`Add table source to ${group.name}`}
+                        >
+                          <Plus size={13} aria-hidden="true" />
+                        </button>
+                      )}
+                      {onEditConnection && group.managed && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEditConnection(group.name);
+                          }}
+                          className="flex size-5 items-center justify-center rounded p-0.5 text-text-secondary opacity-0 group-hover/conn:opacity-100 hover:bg-bg hover:text-text-primary transition-all cursor-pointer"
+                          title={`Edit connection ${group.name}`}
+                        >
+                          <Pencil size={11} aria-hidden="true" />
+                        </button>
+                      )}
+                      {onDeleteConnection && group.managed && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteConnection(group.name);
+                          }}
+                          className="flex size-5 items-center justify-center rounded p-0.5 text-text-secondary opacity-0 group-hover/conn:opacity-100 hover:bg-danger/10 hover:text-danger transition-all cursor-pointer"
+                          title={`Delete connection ${group.name}`}
+                        >
+                          <Trash2 size={11} aria-hidden="true" />
+                        </button>
+                      )}
                       {onGroupAdd && group.name === "LANDING_FILES" && (
                         <button
                           type="button"
@@ -285,7 +371,7 @@ export function IngestionSidebar({
                           <Plus size={13} aria-hidden="true" />
                         </button>
                       )}
-                      <span className="text-3xs font-mono font-normal text-text-disabled">
+                      <span className="text-3xs font-mono font-normal text-text-disabled pl-0.5">
                         {group.sources.length}
                       </span>
                     </div>
@@ -523,6 +609,11 @@ export function IngestionSidebar({
           </a>
         </div>
       </div>
+
+      <SidebarResizeHandle
+        onMouseDown={handleStartResize}
+        onDoubleClick={handleResetWidth}
+      />
     </aside>
   );
 }

@@ -19,6 +19,8 @@ import {
   Zap,
 } from "lucide-react";
 import { Drawer } from "@/shared/ui/Drawer";
+import { useResizableSidebar } from "@/shared/lib/useResizableSidebar";
+import { SidebarResizeHandle } from "@/components/layout/SidebarResizeHandle";
 import { getVisibleWorkspaceGroups } from "../model/workspacePresentation";
 import type { WorkspaceFileGroups } from "../model/workspaceFileGrouping";
 import type { WorkspaceFileItem } from "../model/workspaceTypes";
@@ -528,17 +530,25 @@ export function WorkspaceNavigator({
     onToggleCollapse,
   };
 
+  const { width: sidebarWidth, isResizing, handleStartResize, handleResetWidth } =
+    useResizableSidebar("dp_workspace_sidebar_width");
+
   return (
     <>
       <aside
-        className={`h-full w-tree-panel shrink-0 select-none flex-col border-r border-border bg-surface ${
+        style={{ width: isCollapsed ? undefined : `${sidebarWidth}px` }}
+        className={`h-full shrink-0 select-none flex-col border-r border-border bg-surface relative ${
           isCollapsed ? "hidden" : "hidden md:flex"
-        }`}
+        } ${isResizing ? "transition-none" : "transition-width duration-75"}`}
         aria-label="Workspace bundle navigator"
       >
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
           <WorkspaceNavigatorContent {...contentProps} />
         </div>
+        <SidebarResizeHandle
+          onMouseDown={handleStartResize}
+          onDoubleClick={handleResetWidth}
+        />
       </aside>
 
       <Drawer

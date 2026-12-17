@@ -426,8 +426,8 @@ function VectorsPageContent() {
               type="button"
               id="btn-vectors-expand-sidebar"
               onClick={toggleSidebarCollapse}
-              title="Mở rộng danh mục bảng vector"
-              aria-label="Mở rộng danh mục bảng vector"
+              title="Expand vector tables catalog"
+              aria-label="Expand vector tables catalog"
               className="hidden md:flex size-7 items-center justify-center rounded-lg border border-border bg-surface text-text-secondary hover:text-text-primary hover:bg-surface-light transition-colors cursor-pointer"
             >
               <PanelLeft size={16} />

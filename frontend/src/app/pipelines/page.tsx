@@ -1138,8 +1138,8 @@ function PipelinesPageContent() {
                 type="button"
                 id="btn-pipelines-collapse-sidebar"
                 onClick={toggleSidebarCollapse}
-                aria-label="Thu gọn danh mục pipelines"
-                title="Thu gọn danh mục pipelines"
+                aria-label="Collapse pipelines catalog"
+                title="Collapse pipelines catalog"
                 className="flex size-6 items-center justify-center rounded p-1 text-text-secondary hover:bg-bg hover:text-text-primary transition-colors cursor-pointer"
               >
                 <PanelLeft size={14} aria-hidden="true" />
@@ -1493,7 +1493,7 @@ function PipelinesPageContent() {
           onMouseDown={handleStartResize}
           onDoubleClick={handleResetSidebarWidth}
           className="group/resizer absolute -right-1.5 top-0 bottom-0 w-3 cursor-col-resize z-30 flex items-center justify-center border-0 bg-transparent p-0 hover:bg-primary/20 active:bg-primary/30 transition-colors select-none"
-          title="Kéo sang phải/trái để chỉnh độ rộng (nhấp đúp để đặt lại mặc định 280px)"
+          title="Drag left/right to resize width (double-click to reset to 280px)"
         >
           <div className="h-8 w-1 rounded-full bg-border-hover group-hover/resizer:bg-primary group-hover/resizer:w-1.5 transition-all shadow-xs" />
         </button>
@@ -1533,8 +1533,8 @@ function PipelinesPageContent() {
                       type="button"
                       id="btn-pipelines-expand-sidebar"
                       onClick={toggleSidebarCollapse}
-                      title="Mở rộng danh mục pipelines"
-                      aria-label="Mở rộng danh mục pipelines"
+                      title="Expand pipelines catalog"
+                      aria-label="Expand pipelines catalog"
                       className="hidden md:flex size-8 items-center justify-center rounded-lg border border-border bg-surface text-text-secondary hover:text-text-primary hover:bg-surface-light transition-colors cursor-pointer shrink-0"
                     >
                       <PanelLeft size={16} />
@@ -1953,8 +1953,8 @@ function PipelinesPageContent() {
                   type="button"
                   id="btn-pipelines-expand-sidebar-empty"
                   onClick={toggleSidebarCollapse}
-                  title="Mở rộng danh mục pipelines"
-                  aria-label="Mở rộng danh mục pipelines"
+                  title="Expand pipelines catalog"
+                  aria-label="Expand pipelines catalog"
                   className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-light transition-colors cursor-pointer"
                 >
                   <PanelLeft size={14} />
@@ -2746,7 +2746,7 @@ function PipelineRunsTab({
             size="sm"
             onClick={() => onToggleExpandRun(r.dag_run_id)}
             className="gap-1 h-7 text-xs"
-            title="Xem tóm tắt thực thi của lượt chạy này"
+            title="View execution summary for this run"
           >
             <Terminal className="size-3" />
             <span>{expandedRunId === r.dag_run_id ? "Hide Logs" : "View Logs"}</span>
@@ -2756,7 +2756,7 @@ function PipelineRunsTab({
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center justify-center size-7 rounded-md border border-border bg-surface text-text-secondary hover:text-primary hover:bg-surface-hover hover:border-primary/30 transition-colors shadow-2xs"
-            title="Mở trực tiếp DAG run này trong Airflow 3 Web UI"
+            title="Open this DAG run directly in Airflow 3 Web UI"
           >
             <ExternalLink className="size-3.5" />
           </a>

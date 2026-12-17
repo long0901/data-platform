@@ -47,7 +47,7 @@ export function SmartProfileCard({
       });
       setProfile(res);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Không thể phân tích metadata cột");
+      setError(err instanceof Error ? err.message : "Unable to analyze column metadata");
     } finally {
       setLoading(false);
     }
@@ -81,7 +81,7 @@ export function SmartProfileCard({
               </span>
             </div>
             <p className="text-2xs text-text-secondary">
-              Gợi ý Primary Key, Cursor và kiểm tra PII qua thống kê phân phối cột
+              Suggest Primary Key, Cursor, and PII checks from column distribution statistics
             </p>
           </div>
         </div>
@@ -93,7 +93,7 @@ export function SmartProfileCard({
           className="flex items-center gap-1.5 rounded-md bg-surface hover:bg-surface-hover px-2.5 py-1 text-xs font-medium text-text-primary border border-border transition-colors disabled:opacity-40 cursor-pointer shadow-2xs"
         >
           <Sliders size={13} className={loading ? "animate-spin text-primary" : "text-text-secondary"} />
-          {loading ? "Đang quét..." : "Quét Metadata Cột"}
+          {loading ? "Scanning..." : "Scan Column Metadata"}
         </button>
       </div>
 
@@ -148,7 +148,7 @@ export function SmartProfileCard({
             <div className="rounded-md bg-warning-light/30 p-2 border border-warning-border space-y-1">
               <div className="flex items-center gap-1.5 text-2xs font-medium text-warning-dark">
                 <ShieldAlert size={13} className="text-warning shrink-0" />
-                <span>Cảnh báo dữ liệu nhạy cảm (PII Detected):</span>
+                <span>Sensitive Data Warning (PII Detected):</span>
               </div>
               <ul className="list-disc pl-4 space-y-0.5 text-3xs text-text-secondary">
                 {profile.pii_flags.map((w, idx) => (
@@ -174,12 +174,12 @@ export function SmartProfileCard({
               {applied ? (
                 <>
                   <Check size={13} />
-                  Đã áp dụng cấu hình
+                  Configuration Applied
                 </>
               ) : (
                 <>
                   <ArrowRight size={13} />
-                  Áp dụng cấu hình
+                  Apply Configuration
                 </>
               )}
             </button>

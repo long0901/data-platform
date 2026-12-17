@@ -12,7 +12,7 @@
 const POLL_INTERVAL_MS = 3000;          // trước 1500 -> giảm nửa số request
 const POLL_MAX_INTERVAL_MS = 10000;     // task chạy dài, im lặng nhiều phút -> giãn dần
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, ExternalLink, RefreshCw, Square, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { apiRunLogs } from "@/lib/api";
@@ -95,9 +95,20 @@ export default function RunTerminal({
   const [copied, setCopied] = useState(false);
   const [resolvedTaskId, setResolvedTaskId] = useState<string>(taskId || "");
   const preRef = useRef<HTMLDivElement | null>(null);
+  const isAutoScrollRef = useRef(true);
+  const onStateChangeRef = useRef(onStateChange);
+  const onResolvedTaskRef = useRef(onResolvedTask);
+
+  useEffect(() => {
+    onStateChangeRef.current = onStateChange;
+    onResolvedTaskRef.current = onResolvedTask;
+  }, [onStateChange, onResolvedTask]);
 
   const effectiveTaskId = taskId || resolvedTaskId || "";
-  const displayLines = isRaw ? lines : filterCleanLogs(lines);
+  const displayLines = useMemo(
+    () => (isRaw ? lines : filterCleanLogs(lines)),
+    [isRaw, lines],
+  );
   const airflowBaseUrl = runtimeConfig.airflowUrl;
   const airflowUrl = effectiveTaskId
     ? `${airflowBaseUrl}/dags/${dagId}/runs/${encodeURIComponent(runId)}/tasks/${encodeURIComponent(effectiveTaskId)}`
@@ -108,24 +119,31 @@ export default function RunTerminal({
     let timer: ReturnType<typeof setTimeout> | undefined;
     let offset = 0;
     let delay = POLL_INTERVAL_MS;
+    let isFirstTick = true;
+    isAutoScrollRef.current = true;
 
     async function tick() {
       try {
         const r = await apiRunLogs(dagId, runId, taskId, offset);
         if (cancelled) return;
         setStaleWarning(false);
-        if (r.lines.length) setLines((prev) => [...prev, ...r.lines]);
+        if (isFirstTick) {
+          setLines(r.lines);
+          isFirstTick = false;
+        } else if (r.lines.length) {
+          setLines((prev) => [...prev, ...r.lines]);
+        }
         offset = r.next_offset;
         if (r.task_id && (!taskId || taskId !== r.task_id)) {
           setResolvedTaskId(r.task_id);
-          onResolvedTask?.(r.task_id);
+          onResolvedTaskRef.current?.(r.task_id);
         }
         // có dòng mới -> quay về nhịp nhanh; im lặng -> giãn dần tới mức tối đa
         delay = r.lines.length
           ? POLL_INTERVAL_MS
           : Math.min(delay * 2, POLL_MAX_INTERVAL_MS);
         setState(r.state);
-        if (onStateChange) onStateChange(r.state);
+        onStateChangeRef.current?.(r.state);
         if (r.state === "success" || r.state === "failed") return;
       } catch {
         if (!cancelled) setStaleWarning(true);
@@ -139,14 +157,21 @@ export default function RunTerminal({
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [dagId, runId, taskId, onResolvedTask, onStateChange]);
+  }, [dagId, runId, taskId]);
 
-  // Auto-scroll to bottom when new lines arrive
+  const handleScroll = () => {
+    const el = preRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    isAutoScrollRef.current = distanceFromBottom <= 40;
+  };
+
+  // Auto-scroll to bottom only when user is already pinned near the bottom
   useEffect(() => {
-    if (preRef.current) {
+    if (preRef.current && isAutoScrollRef.current) {
       preRef.current.scrollTop = preRef.current.scrollHeight;
     }
-  }, [displayLines]);
+  }, [displayLines.length]);
 
   const handleCopy = async () => {
     const plainText = displayLines.map(stripAnsi).join("\n");
@@ -197,7 +222,7 @@ export default function RunTerminal({
                   ? "bg-primary text-white shadow-2xs"
                   : "text-text-secondary hover:text-text-primary"
               }`}
-              title="Chỉ hiển thị log chính của task thực thi"
+              title="Show only core task execution logs"
             >
               Clean
             </button>
@@ -209,7 +234,7 @@ export default function RunTerminal({
                   ? "bg-primary text-white shadow-2xs"
                   : "text-text-secondary hover:text-text-primary"
               }`}
-              title="Hiển thị toàn bộ log thô của hệ thống Airflow"
+              title="Show full raw Airflow system logs"
             >
               Raw
             </button>
@@ -239,7 +264,7 @@ export default function RunTerminal({
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 font-sans text-2xs font-medium text-text-secondary hover:text-primary hover:bg-surface-hover hover:border-primary/40 shadow-xs transition-colors"
-            title="Mở trực tiếp task instance trong Airflow 3 Web UI để xem full details"
+            title="Open this task instance directly in Airflow 3 Web UI for full details"
           >
             <ExternalLink className="size-3" />
             <span>Airflow</span>
@@ -285,8 +310,9 @@ export default function RunTerminal({
       {/* Light Console Output Body */}
       <div
         ref={preRef}
+        onScroll={handleScroll}
         className={`overflow-auto p-4 font-mono text-xs text-terminal-fg bg-terminal-bg selection:bg-primary/20 ${
-          fillHeight ? "flex-1 min-h-0 h-full" : "h-48"
+          fillHeight ? "flex-1 min-h-0 h-full" : "h-72"
         }`}
       >
         {displayLines.length === 0 ? (

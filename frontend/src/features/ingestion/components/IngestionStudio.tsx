@@ -25,6 +25,7 @@ import {
   onTriggerSourceTest,
 } from "@/lib/platformCopilotBus";
 import { SourceDeletePlanReviewDialog } from "@/features/ingestion/components/SourceDeletePlanReviewDialog";
+import { ConnectionFormDialog } from "@/features/ingestion/components/ConnectionFormDialog";
 import {
   apiGet,
   apiGetIngestionStatus,
@@ -34,6 +35,9 @@ import {
   apiRunSource,
   apiDeleteSourcePlan,
   apiApply,
+  apiListConnections,
+  apiDeleteConnection,
+  type ConnectionItem,
   type PlanResult,
   type SourceRuntimeStatus,
   ApiError,
@@ -94,12 +98,17 @@ export function IngestionStudioInner() {
 
   // Modal states
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [defaultSourceConnection, setDefaultSourceConnection] = useState<string | undefined>(undefined);
   const [editingSourceData, setEditingSourceData] = useState<{
     name: string;
     pipeline?: string;
     spec?: any;
     isClone?: boolean;
   } | null>(null);
+
+  const [isConnModalOpen, setIsConnModalOpen] = useState(false);
+  const [editingConnection, setEditingConnection] = useState<ConnectionItem | null>(null);
+  const [deletingConnectionName, setDeletingConnectionName] = useState<string | null>(null);
 
   const [confirmingRun, setConfirmingRun] = useState<{
     source: SourceRuntimeStatus;
@@ -145,9 +154,31 @@ export function IngestionStudioInner() {
     });
   }, [statusData]);
 
-  // Gom nhóm các sources theo Connection
+  const {
+    data: connectionsData,
+    refetch: refetchConnections,
+  } = useQuery({
+    queryKey: ["connections"],
+    queryFn: () => apiListConnections(),
+  });
+
+  const connectionItems = useMemo(() => connectionsData?.items ?? [], [connectionsData]);
+
+  // Gom nhóm các sources theo Connection (hiển thị cả connection mới tạo chưa có table source nào)
   const connectionGroups = useMemo(() => {
     const groupsMap = new Map<string, ConnectionGroup>();
+    connectionItems.forEach((conn) => {
+      groupsMap.set(conn.name, {
+        name: conn.name,
+        type: conn.db_type || "database",
+        isMultiEntity: false,
+        sources: [],
+        managed: conn.managed,
+        dbType: conn.db_type,
+        host: conn.host,
+        database: conn.database,
+      });
+    });
     allSources.forEach((s) => {
       const connName = typeof s.connection === "object" ? s.connection?.name : s.connection || s.source_type || "default";
       const connType = typeof s.connection === "object" ? s.connection?.type : s.source_type;
@@ -161,10 +192,12 @@ export function IngestionStudioInner() {
           sources: [],
         });
       }
-      groupsMap.get(connName)!.sources.push(s);
+      const existing = groupsMap.get(connName)!;
+      if (isMulti) existing.isMultiEntity = true;
+      existing.sources.push(s);
     });
     return Array.from(groupsMap.values());
-  }, [allSources]);
+  }, [allSources, connectionItems]);
 
   // Nếu URL nhận sourceParam là một file/landing source, tự động chuyển hướng sang /dlt/files
   useEffect(() => {
@@ -454,7 +487,7 @@ export function IngestionStudioInner() {
     if (!selectedSource) return;
     if (runCooldown > 0) {
       showToast(
-        `Rate limit active: Vui lòng đợi ${runCooldown}s trước khi kích hoạt chạy tiếp để tránh nghẽn Airflow!`,
+        `Rate limit active: Please wait ${runCooldown}s before triggering another run to avoid overloading Airflow!`,
         "warning"
       );
       return;
@@ -543,10 +576,31 @@ export function IngestionStudioInner() {
         onSelectSource={handleSelectSource}
         onNewSource={() => {
           setEditingSourceData(null);
+          setDefaultSourceConnection(undefined);
+          setIsFormModalOpen(true);
+        }}
+        onNewConnection={() => {
+          setEditingConnection(null);
+          setIsConnModalOpen(true);
+        }}
+        onEditConnection={(connName) => {
+          const found = connectionItems.find((c) => c.name === connName) ?? null;
+          if (found) {
+            setEditingConnection(found);
+            setIsConnModalOpen(true);
+          }
+        }}
+        onDeleteConnection={(connName) => {
+          setDeletingConnectionName(connName);
+        }}
+        onAddSourceForConnection={(connName) => {
+          setEditingSourceData(null);
+          setDefaultSourceConnection(connName);
           setIsFormModalOpen(true);
         }}
         onRefresh={() => {
           refetchStatus();
+          refetchConnections();
           refetchActivity();
         }}
         isLoading={isStatusLoading || isActivityLoading}
@@ -569,8 +623,8 @@ export function IngestionStudioInner() {
               type="button"
               id="btn-dlt-expand-sidebar"
               onClick={toggleSidebarCollapse}
-              title="Mở rộng danh mục sources"
-              aria-label="Mở rộng danh mục sources"
+              title="Expand sources catalog"
+              aria-label="Expand sources catalog"
               className="hidden md:flex size-7 items-center justify-center rounded-lg border border-border bg-surface text-text-secondary hover:text-text-primary hover:bg-surface-light transition-colors cursor-pointer"
             >
               <PanelLeft size={16} />
@@ -647,7 +701,7 @@ export function IngestionStudioInner() {
                 }
                 if (runCooldown > 0) {
                   showToast(
-                    `Rate limit active: Vui lòng đợi ${runCooldown}s trước khi chạy test!`,
+                    `Rate limit active: Please wait ${runCooldown}s before running a test!`,
                     "warning"
                   );
                   return;
@@ -664,7 +718,7 @@ export function IngestionStudioInner() {
                 }
                 if (runCooldown > 0) {
                   showToast(
-                    `Rate limit active: Vui lòng đợi ${runCooldown}s trước khi kích hoạt lần chạy mới!`,
+                    `Rate limit active: Please wait ${runCooldown}s before triggering a new run!`,
                     "warning"
                   );
                   return;
@@ -725,15 +779,56 @@ export function IngestionStudioInner() {
       {/* DRAWERS & MODALS */}
 
 
+      {/* 1. Connection Form Modal (Create / Edit / Test) */}
+      <ConnectionFormDialog
+        isOpen={isConnModalOpen}
+        onClose={() => setIsConnModalOpen(false)}
+        initialData={editingConnection}
+        existingNames={connectionItems.map((c) => c.name)}
+        onSuccess={() => {
+          refetchConnections();
+          queryClient.invalidateQueries({ queryKey: ["connections"] });
+        }}
+      />
+
+      {/* 1b. Confirm Delete Connection Dialog */}
+      {deletingConnectionName && (
+        <ConfirmDangerDialog
+          isOpen={Boolean(deletingConnectionName)}
+          title="Delete Database Connection"
+          description={`Are you sure you want to delete connection '${deletingConnectionName}'? You must remove any table sources referencing it first.`}
+          confirmLabel="Delete Connection"
+          submittingLabel="Deleting..."
+          onClose={() => setDeletingConnectionName(null)}
+          onConfirm={async () => {
+            try {
+              await apiDeleteConnection(deletingConnectionName);
+              showToast(`Connection '${deletingConnectionName}' deleted.`, "success");
+              setDeletingConnectionName(null);
+              refetchConnections();
+              queryClient.invalidateQueries({ queryKey: ["connections"] });
+            } catch (err: unknown) {
+              showToast(err instanceof Error ? err.message : String(err), "error");
+            }
+          }}
+        />
+      )}
+
       {/* 2. Source Form Modal (Create / Edit) */}
       {isFormModalOpen && (
         <SourceFormModal
           isOpen={isFormModalOpen}
-          onClose={() => setIsFormModalOpen(false)}
+          onClose={() => {
+            setIsFormModalOpen(false);
+            setDefaultSourceConnection(undefined);
+          }}
+          defaultConnection={defaultSourceConnection}
           initialData={editingSourceData}
           onSuccess={() => {
             setIsFormModalOpen(false);
+            setDefaultSourceConnection(undefined);
             refetchStatus();
+            refetchConnections();
           }}
         />
       )}

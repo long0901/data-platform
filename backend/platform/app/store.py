@@ -99,7 +99,7 @@ def create_version(
         # triệt để, không chỉ heuristic startswith(".") — vd 'pipelines/../../../../etc/x'
         # không bắt đầu bằng '.' nhưng vẫn thoát ra ngoài workspace khi resolve.
         if not target.is_relative_to(bundle_root):
-            raise ValueError(f"bundle entry không hợp lệ (path traversal/zip-slip): {rel!r}")
+            raise ValueError(f"Invalid bundle entry (path traversal/zip-slip): {rel!r}")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(content)
     for rel, build_content in build_files.items():
@@ -124,7 +124,7 @@ def activate_version(apply_id: str) -> None:
         # version ghi dở dang (create_version chết giữa chừng) — activate sẽ trỏ current
         # vào 1 cây build/dags thiếu file, dag-processor thấy DAG rỗng/hỏng. Từ chối thẳng
         # thay vì để rollback sau này vô tình activate rác.
-        raise FileNotFoundError(f"version {apply_id} chưa ghi xong (thiếu manifest.json) — không thể activate")
+        raise FileNotFoundError(f"version {apply_id} is incomplete (missing manifest.json) — cannot activate")
     tmp = workspace_dir() / f".current_tmp_{os.getpid()}"
     if tmp.is_symlink() or tmp.exists():
         tmp.unlink()
@@ -217,7 +217,7 @@ def list_history() -> list[dict]:
     try:
         return json.loads(history_file().read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
-        logger.warning("history.json bị lỗi định dạng / corrupt: %s", e)
+        logger.warning("history.json is malformed / corrupt: %s", e)
         return []
 
 

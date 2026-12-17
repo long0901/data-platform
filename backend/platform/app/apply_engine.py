@@ -294,8 +294,10 @@ def apply_plan(plan_id: str, force: bool = False) -> dict:
             entries = unzip_entries(loaded["zip_bytes"])
         except ValueError as e:
             return {"status": "failed", "reason": "invalid_bundle", "errors": [str(e)]}
+        from app.connections import list_connection_names
+
         ws = WorkspaceDoc.load_from_entries(entries)
-        errors = validate_workspace(ws, get_settings().known_connections())
+        errors = validate_workspace(ws, set(list_connection_names()))
         if errors:
             return {"status": "failed", "reason": "invalid_bundle", "errors": errors}
 

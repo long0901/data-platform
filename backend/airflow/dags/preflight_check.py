@@ -45,11 +45,15 @@ def run_preflight_check(**context) -> None:
             if not IDENTIFIER_RE.match(pk):
                 raise ValueError(f"[FAIL] Invalid identifier '{pk}' in primary_key.")
 
-    # 1. Resolve Connection URL from Environment
-    conn_env_key = f"PLATFORM_CONN_{connection.upper()}"
-    conn_url = os.environ.get(conn_env_key)
+    # 1. Resolve Connection URL (from UI-managed .connections.json or Environment)
+    from platform_runtime import resolve_connection_url
+
+    conn_url = resolve_connection_url(connection)
     if not conn_url:
-        raise ValueError(f"[FAIL] Check 1/5: Environment variable '{conn_env_key}' not found on worker.")
+        conn_env_key = f"PLATFORM_CONN_{connection.upper()}"
+        raise ValueError(
+            f"[FAIL] Check 1/5: Connection '{connection}' not found in .connections.json or environment variable '{conn_env_key}'."
+        )
 
     import sqlalchemy
 

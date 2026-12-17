@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Terminal,
   ChevronDown,
@@ -36,6 +36,7 @@ export interface DbtModelLogsTabProps {
   } | null;
   onRefresh?: () => void;
   onRunAction?: (action: "build" | "test") => void;
+  onTerminalStateChange?: (state: "success" | "failed") => void;
 }
 
 export function DbtModelLogsTab({
@@ -47,9 +48,14 @@ export function DbtModelLogsTab({
   runInfo,
   onRefresh,
   onRunAction,
+  onTerminalStateChange,
 }: DbtModelLogsTabProps) {
+  const queryClient = useQueryClient();
   // Default is CLOSED (HIDE) as requested by user
   const [isLogsOpen, setIsLogsOpen] = useState(false);
+  const currentRunKey = `${modelName}:${runInfo?.runId ?? ""}`;
+  const [terminalStateEntry, setTerminalStateEntry] = useState<{ key: string; state: string } | null>(null);
+  const terminalState = terminalStateEntry?.key === currentRunKey ? terminalStateEntry.state : null;
 
   // Fetch zero-scan execution metadata (from run_results.json)
   const { data: execMeta, isLoading: isMetaLoading } = useQuery({
@@ -58,8 +64,15 @@ export function DbtModelLogsTab({
     staleTime: 5000,
   });
 
-  const isRunning = runStatus === "running";
-  const effectiveStatus = isRunning ? "running" : (execMeta?.status || (runStatus === "success" ? "success" : runStatus === "failed" ? "error" : null));
+  const isTerminalFinished = terminalState === "success" || terminalState === "failed";
+  const isRunning = !isTerminalFinished && runStatus === "running";
+  const effectiveStatus = isRunning
+    ? "running"
+    : terminalState === "success"
+      ? "success"
+      : terminalState === "failed"
+        ? "error"
+        : execMeta?.status || (runStatus === "success" ? "success" : runStatus === "failed" ? "error" : null);
   const isSuccess = effectiveStatus === "success";
   const isFailed = effectiveStatus === "error";
   const isSkipped = effectiveStatus === "skipped";
@@ -214,7 +227,10 @@ export function DbtModelLogsTab({
                 runId={runInfo.runId}
                 taskId={runInfo.taskId}
                 onStateChange={(state) => {
+                  setTerminalStateEntry({ key: currentRunKey, state });
                   if (state === "success" || state === "failed") {
+                    onTerminalStateChange?.(state);
+                    void queryClient.invalidateQueries({ queryKey: ["model", "execution-meta", modelName] });
                     onRefresh?.();
                   }
                 }}

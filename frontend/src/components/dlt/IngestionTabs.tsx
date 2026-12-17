@@ -449,7 +449,7 @@ export function IngestionTabs({
                 Sandbox
               </span>
               <span>
-                Bảng <code className="font-mono font-semibold text-text-primary">raw_smoke.{destTable}</code> chưa có dữ liệu mẫu. Nhấn nút <strong>Test Mock</strong> ở thanh công cụ phía trên để nạp 100 dòng mẫu vào sandbox.
+                Table <code className="font-mono font-semibold text-text-primary">raw_smoke.{destTable}</code> has no sample data yet. Click <strong>Test Mock</strong> in the top toolbar to load 100 sample rows into the sandbox.
               </span>
             </div>
           )}
@@ -610,7 +610,7 @@ export function IngestionTabs({
                                 size="sm"
                                 onClick={() => toggleRunId(r.dag_run_id)}
                                 className="h-7 px-2.5 text-xs inline-flex items-center gap-1.5 text-primary hover:bg-primary/10 hover:border-primary/30"
-                                title="Xem tóm tắt thực thi của lượt chạy này"
+                                title="View execution summary for this run"
                               >
                                 <Terminal size={12} />
                                 <span>{activeExpandedRunId === r.dag_run_id ? "Hide Logs" : "View Logs"}</span>
@@ -620,7 +620,7 @@ export function IngestionTabs({
                                 target="_blank"
                                 rel="noreferrer"
                                 className="inline-flex items-center justify-center size-7 rounded-md border border-border bg-surface text-text-secondary hover:text-primary hover:bg-surface-hover hover:border-primary/30 transition-colors shadow-2xs"
-                                title="Mở trực tiếp DAG run này trong Airflow 3 Web UI"
+                                title="Open this DAG run directly in Airflow 3 Web UI"
                               >
                                 <ExternalLink size={12} />
                               </a>

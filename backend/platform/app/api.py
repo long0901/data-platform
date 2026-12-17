@@ -28,7 +28,6 @@ from app.bundle.dag_edit import delete_dag_from_bundle, upsert_dag_in_bundle
 from app.bundle.diff import plan_diff, runtime_file_diff
 from app.bundle.model_edit import delete_model_from_bundle, upsert_model_in_bundle
 from app.bundle.schema import WorkspaceDoc
-from app.bundle.seed_edit import delete_seed_from_bundle, upsert_seed_in_bundle
 from app.bundle.validator import collect_workspace_warnings, validate_workspace
 from app.bundle.workspace_edit import (
     delete_source_from_bundle,
@@ -39,7 +38,14 @@ from app.bundle.zipper import unzip_entries, zip_entries
 from app.compiler import compile_workspace
 from app.compiler.dbt_manifest_lineage import find_downstream_models_from_lineage
 from app.config import get_settings
-from app.connections import list_connection_names
+from app.connections import (
+    create_connection,
+    delete_connection,
+    list_connection_names,
+    list_connections,
+    test_connection,
+    update_connection,
+)
 from app.ingestion_activity import build_ingestion_activity, get_execution_policy
 from app.ingestion_status import get_ingestion_runtime_status, get_source_detail
 from app.landing import (
@@ -159,10 +165,145 @@ def history():
     return {"items": annotated}
 
 
+class ConnectionCreateBody(BaseModel):
+    name: str
+    db_type: str
+    host: str
+    port: int
+    database: str
+    username: str
+    password: str
+    ssl: bool = False
+
+
+class ConnectionUpdateBody(BaseModel):
+    db_type: str
+    host: str
+    port: int
+    database: str
+    username: str
+    password: str | None = None
+    ssl: bool = False
+
+
+class ConnectionTestBody(BaseModel):
+    db_type: str
+    host: str
+    port: int
+    database: str
+    username: str
+    password: str | None = None
+    ssl: bool = False
+    existing_name: str | None = None
+
+
+def _count_sources_by_connection() -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for doc in store.get_workspace_docs():
+        if doc.kind != "dlt_source":
+            continue
+        spec = doc.spec if isinstance(doc.spec, dict) else {}
+        conn = spec.get("connection")
+        if isinstance(conn, str) and conn.strip():
+            key = conn.strip().lower()
+            counts[key] = counts.get(key, 0) + 1
+        entities = spec.get("entities")
+        if isinstance(entities, list):
+            for ent in entities:
+                if isinstance(ent, dict) and isinstance(ent.get("connection"), str):
+                    ekey = ent["connection"].strip().lower()
+                    counts[ekey] = counts.get(ekey, 0) + 1
+    return counts
+
+
 @router.get("/connections")
 def connections():
-    # CHỈ tên — giá trị connection không bao giờ đi qua control plane (Task 3)
-    return {"connections": list_connection_names()}
+    counts = _count_sources_by_connection()
+    return {
+        "connections": list_connection_names(),
+        "items": list_connections(source_counts=counts),
+    }
+
+
+@router.post("/connections", status_code=201)
+def api_create_connection(body: ConnectionCreateBody):
+    try:
+        item = create_connection(
+            name=body.name,
+            db_type=body.db_type,
+            host=body.host,
+            port=body.port,
+            database=body.database,
+            username=body.username,
+            password=body.password,
+            ssl=body.ssl,
+        )
+        return item
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+
+
+@router.put("/connections/{name}")
+def api_update_connection(name: str, body: ConnectionUpdateBody):
+    try:
+        item = update_connection(
+            name,
+            db_type=body.db_type,
+            host=body.host,
+            port=body.port,
+            database=body.database,
+            username=body.username,
+            password=body.password,
+            ssl=body.ssl,
+        )
+        return item
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from None
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+
+
+@router.delete("/connections/{name}")
+def api_delete_connection(name: str):
+    clean = name.strip().lower()
+    referencing: list[str] = []
+    for doc in store.get_workspace_docs():
+        if doc.kind != "dlt_source":
+            continue
+        spec = doc.spec if isinstance(doc.spec, dict) else {}
+        if str(spec.get("connection") or "").strip().lower() == clean:
+            referencing.append(doc.metadata.name)
+            continue
+        entities = spec.get("entities")
+        if isinstance(entities, list) and any(
+            isinstance(ent, dict) and str(ent.get("connection") or "").strip().lower() == clean
+            for ent in entities
+        ):
+            referencing.append(doc.metadata.name)
+    if referencing:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Cannot delete connection '{clean}' because it is still referenced by source(s): {', '.join(sorted(referencing))}. Delete or update those sources first.",
+        )
+    try:
+        delete_connection(clean)
+        return {"deleted": clean}
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from None
+
+
+@router.post("/connections/test")
+def api_test_connection(body: ConnectionTestBody):
+    return test_connection(
+        db_type=body.db_type,
+        host=body.host,
+        port=body.port,
+        database=body.database,
+        username=body.username,
+        password=body.password,
+        ssl=body.ssl,
+        existing_name=body.existing_name,
+    )
 
 
 @router.get("/schema/source")
@@ -218,7 +359,7 @@ async def plan(file: UploadFile):
     except Exception:
         raise HTTPException(status_code=400, detail="file không phải zip hợp lệ") from None
     ws = WorkspaceDoc.load_from_entries(entries)
-    errors = validate_workspace(ws, get_settings().known_connections())
+    errors = validate_workspace(ws, set(list_connection_names()))
     warnings = collect_workspace_warnings(ws)
     if errors:
         return {"plan_id": None, "errors": errors, "warnings": warnings, "summary": {}, "details": []}
@@ -533,7 +674,7 @@ def _plan_from_edited_entries(updated_entries: dict[str, bytes]) -> dict:
     client xem diff rồi gọi POST /api/apply, giữ nguyên mọi guard sẵn có).
     Chủ đích KHÔNG chạy dbt parse (tương tác nhanh, apply vẫn parse strict)."""
     ws = WorkspaceDoc.load_from_entries(updated_entries)
-    errors = validate_workspace(ws, get_settings().known_connections())
+    errors = validate_workspace(ws, set(list_connection_names()))
     warnings = collect_workspace_warnings(ws)
     if errors:
         return {"plan_id": None, "errors": errors, "warnings": warnings, "summary": {}, "details": []}
@@ -616,140 +757,6 @@ def workspace_delete_model(name: str):
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from None
     return _plan_from_edited_entries(updated_entries)
-
-
-class SeedUpsertBody(BaseModel):
-    name: str
-    spec: dict[str, Any]
-
-
-@router.post("/workspace/seeds")
-def workspace_upsert_seed(body: SeedUpsertBody):
-    """Upsert một dbt seed (Seed CRUD) và trả plan diff."""
-    entries = get_current_bundle_entries()
-    try:
-        updated_entries = upsert_seed_in_bundle(entries, body.name, body.spec)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-    return _plan_from_edited_entries(updated_entries)
-
-
-@router.delete("/workspace/seeds/{name}")
-def workspace_delete_seed(name: str):
-    """Xóa một dbt seed khỏi bundle và trả plan diff."""
-    entries = get_current_bundle_entries()
-    try:
-        updated_entries = delete_seed_from_bundle(entries, name)
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from None
-    return _plan_from_edited_entries(updated_entries)
-
-
-@router.get("/workspace/seeds")
-def workspace_seeds():
-    """Danh sách các seed (bảng tra cứu CSV tĩnh)."""
-    docs = store.get_workspace_docs()
-    seeds = []
-    for d in docs:
-        if d.kind == "dbt_seed":
-            spec = d.spec or {}
-            csv_text = spec.get("csv_content", "")
-            lines = [ln for ln in csv_text.splitlines() if ln.strip()]
-            header_cols = lines[0].split(",") if lines else []
-            seeds.append(
-                {
-                    "name": d.metadata.name,
-                    "schema": spec.get("schema_name", "dwh"),
-                    "path": d.path,
-                    "row_count": max(0, len(lines) - 1),
-                    "columns": [c.strip() for c in header_cols if c.strip()],
-                    "has_csv": bool(csv_text),
-                }
-            )
-    return {"seeds": seeds}
-
-
-@router.get("/workspace/seeds/{name}")
-def workspace_seed_detail(name: str):
-    """Chi tiết một seed."""
-    docs = store.get_workspace_docs()
-    doc = next((d for d in docs if d.kind == "dbt_seed" and d.metadata.name == name), None)
-    if doc is None:
-        raise HTTPException(status_code=404, detail=f"Seed '{name}' không tồn tại trong Workspace")
-    spec = doc.spec or {}
-    return {
-        "name": doc.metadata.name,
-        "schema": spec.get("schema_name", "dwh"),
-        "path": doc.path,
-        "spec": spec,
-    }
-
-
-@router.get("/workspace/seeds/{name}/preview-data")
-def workspace_seed_preview_data(name: str, limit: int = 50):
-    """Truy vấn dữ liệu thực tế từ PostgreSQL DWH cho seed."""
-    limit = min(max(1, limit), 500)
-    docs = store.get_workspace_docs()
-    doc = next((d for d in docs if d.kind == "dbt_seed" and d.metadata.name == name), None)
-    if doc is None:
-        raise HTTPException(status_code=404, detail=f"Seed '{name}' không tồn tại trong Workspace")
-    schema_name = (doc.spec or {}).get("schema_name", "dwh")
-
-    import psycopg2
-    from psycopg2 import sql
-    from psycopg2.extras import RealDictCursor
-
-    from app.config import get_settings, require_pg_creds
-
-    try:
-        host, port, dbname, username, password = require_pg_creds(get_settings())
-        with psycopg2.connect(
-            host=host,
-            port=port,
-            dbname=dbname,
-            user=username,
-            password=password,
-            connect_timeout=5,
-        ) as conn:
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute(
-                    sql.SQL("SELECT * FROM {}.{} LIMIT %s").format(sql.Identifier(schema_name), sql.Identifier(name)),
-                    (limit,),
-                )
-                rows = [dict(r) for r in cur.fetchall()]
-                columns = [desc[0] for desc in cur.description] if cur.description else []
-                cur.execute(
-                    sql.SQL("SELECT count(*) FROM {}.{}").format(sql.Identifier(schema_name), sql.Identifier(name))
-                )
-                total = cur.fetchone()["count"]
-                return {
-                    "columns": columns,
-                    "rows": rows,
-                    "total_rows": total,
-                    "schema": schema_name,
-                    "table": name,
-                    "has_data": True,
-                }
-    except Exception as e:
-        # Fallback đọc từ raw csv_content nếu chưa build
-        spec = doc.spec or {}
-        csv_text = spec.get("csv_content", "")
-        if csv_text:
-            import csv
-            import io
-
-            reader = csv.DictReader(io.StringIO(csv_text))
-            rows = list(reader)
-            cols = reader.fieldnames or []
-            return {
-                "columns": list(cols),
-                "rows": rows[:limit],
-                "total_rows": len(rows),
-                "schema": schema_name,
-                "table": name,
-                "is_raw_csv_preview": True,
-            }
-        raise HTTPException(status_code=400, detail=f"Lỗi truy vấn dữ liệu Seed: {e}") from None
 
 
 @router.get("/workspace/dags/detail")
@@ -1244,8 +1251,8 @@ def _map_airflow_error(e: requests.exceptions.RequestException) -> HTTPException
     "ConnectionError(...http://airflow-api-server:8080/api/v2/...)"), lộ topology
     mạng cho bất kỳ ai gọi được API này. Lý do đầy đủ vẫn log server-side (logger.warning)
     để debug — client chỉ cần biết "upstream lỗi", không cần biết lỗi gì/ở đâu."""
-    logger.warning("Airflow REST không phản hồi được: %s", e)
-    return HTTPException(status_code=502, detail="Airflow REST không phản hồi được — xem log control plane")
+    logger.warning("Airflow REST API unreachable: %s", e)
+    return HTTPException(status_code=502, detail="Airflow REST API unreachable — check control plane logs")
 
 
 # DAG tĩnh nằm trong git (backend/airflow/dags/), KHÔNG do compiler sinh ra nên không có
@@ -1307,11 +1314,11 @@ def trigger_preflight(body: PreflightBody):
     from app.airflow_client import trigger_dag_run
     from app.config import get_settings
 
-    known_conns = get_settings().known_connections()
+    known_conns = set(list_connection_names())
     if body.connection not in known_conns:
         raise HTTPException(
             status_code=404,
-            detail=f"Connection '{body.connection}' không tồn tại trong connection registry. Known: {list(known_conns)}",
+            detail=f"Connection '{body.connection}' not found in connection registry. Known: {sorted(known_conns)}",
         )
 
     for field_name, val in [
@@ -1445,28 +1452,6 @@ def run_model(name: str, body: ModelRunBody):
         "action": body.action,
         "mode": body.mode or "only",
         "select": select_val,
-    }
-
-
-@router.post("/seeds/{name}/run")
-def run_seed(name: str):
-    """Chạy dbt seed cho một seed cụ thể."""
-    from app.airflow_client import trigger_dag_run
-
-    docs = store.get_workspace_docs()
-    target = next((d for d in docs if d.kind == "dbt_seed" and d.metadata.name == name), None)
-    if not target:
-        raise HTTPException(status_code=404, detail=f"Seed '{name}' không tồn tại trong Workspace")
-    try:
-        dag_run_id = trigger_dag_run("adhoc_dbt", conf={"select": name, "action": "seed"})
-    except requests.exceptions.RequestException as e:
-        raise _map_airflow_error(e) from e
-    return {
-        "dag_id": "adhoc_dbt",
-        "dag_run_id": dag_run_id,
-        "task_id": "dbt_run",
-        "action": "seed",
-        "select": name,
     }
 
 
@@ -1693,8 +1678,8 @@ def dag_run_dbt_results(dag_id: str, dag_run_id: str, task_id: str = "dbt_build"
     try:
         data = _json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
-        logger.warning("Không đọc được %s: %s", path, e)
-        return {"results": None, "error": "run_results.json không đọc được"}
+        logger.warning("Failed to read %s: %s", path, e)
+        return {"results": None, "error": "Unable to read run_results.json"}
 
     results = [
         {
@@ -1952,9 +1937,9 @@ def _map_pg_error(e: Exception) -> HTTPException:
         return HTTPException(status_code=400, detail=msg)
 
     if isinstance(e, psycopg2.OperationalError):
-        logger.error("Lỗi kết nối Postgres: %s", e)
+        logger.error("Postgres connection error: %s", e)
         return HTTPException(
-            status_code=502, detail="PostgreSQL không phản hồi — kiểm tra container postgres đang chạy"
+            status_code=502, detail="PostgreSQL is unreachable — check that the postgres container is running"
         )
 
     if isinstance(e, psycopg2.errors.InsufficientPrivilege):
@@ -1972,8 +1957,8 @@ def _map_pg_error(e: Exception) -> HTTPException:
         first_line = (getattr(e, "pgerror", None) or str(e)).split("\n")[0]
         return HTTPException(status_code=400, detail=first_line)
 
-    logger.exception("Lỗi không xác định khi truy vấn catalog: %s", e)
-    return HTTPException(status_code=500, detail="Lỗi nội bộ khi xử lý catalog Postgres")
+    logger.exception("Unexpected error while querying Postgres catalog: %s", e)
+    return HTTPException(status_code=500, detail="Internal error while processing Postgres catalog")
 
 
 @router.get("/pg/schemas")
@@ -2554,7 +2539,7 @@ def list_postgres_roles():
         service = AccessGovernanceService()
         return service.list_roles()
     except Exception:
-        logger.exception("Lỗi khi lấy danh sách roles")
+        logger.exception("Failed to list database roles")
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2567,7 +2552,7 @@ def create_postgres_user(payload: CreateUserRequest):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     except Exception:
-        logger.exception("Lỗi khi tạo database user")
+        logger.exception("Failed to create database user")
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2587,7 +2572,7 @@ def provision_postgres_user(payload: ProvisionUserRequest, response: Response):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     except Exception:
-        logger.exception("Lỗi khi provision database user")
+        logger.exception("Failed to provision database user")
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2600,7 +2585,7 @@ def update_postgres_user(role_name: str, payload: UpdateUserRequest):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     except Exception:
-        logger.exception("Lỗi khi cập nhật database user")
+        logger.exception("Failed to update database user")
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2614,7 +2599,7 @@ def delete_postgres_user(role_name: str):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     except Exception:
-        logger.exception("Lỗi khi xoá database user")
+        logger.exception("Failed to delete database user")
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2629,7 +2614,7 @@ def get_permissions_matrix():
         service = AccessGovernanceService()
         return service.get_permissions_matrix()
     except Exception:
-        logger.exception("Lỗi khi lấy permissions matrix")
+        logger.exception("Failed to fetch permissions matrix")
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2640,7 +2625,7 @@ def get_access_overview():
         service = AccessGovernanceService()
         return service.get_access_overview()
     except Exception:
-        logger.exception("Lỗi khi lấy access overview")
+        logger.exception("Failed to fetch access overview")
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2651,7 +2636,7 @@ def list_active_activity():
         service = AccessGovernanceService()
         return service.list_active_sessions()
     except Exception:
-        logger.exception("Lỗi khi lấy active sessions")
+        logger.exception("Failed to list active sessions")
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2663,7 +2648,7 @@ def terminate_postgres_session(pid: int):
         terminated = service.terminate_session(pid)
         return {"success": terminated, "pid": pid}
     except Exception:
-        logger.exception("Lỗi khi terminate session")
+        logger.exception("Failed to terminate session")
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2674,7 +2659,7 @@ def list_available_entities():
         service = AccessGovernanceService()
         return service.list_entities()
     except Exception:
-        logger.exception("Lỗi khi lấy entities")
+        logger.exception("Failed to list entities")
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2685,7 +2670,7 @@ def list_rls_mappings():
         service = AccessGovernanceService()
         return service.list_rls_mappings()
     except Exception:
-        logger.exception("Lỗi khi lấy RLS mappings")
+        logger.exception("Failed to list RLS mappings")
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2703,7 +2688,7 @@ def grant_rls_mapping(payload: GrantRlsRequest):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     except Exception as e:
-        logger.exception("Lỗi khi gán RLS mapping")
+        logger.exception("Failed to grant RLS mapping")
         raise HTTPException(status_code=500, detail=str(e)) from None
 
 
@@ -2715,7 +2700,7 @@ def revoke_rls_mapping(username: str, entity_code: str):
         revoked = service.revoke_rls_mapping(username, entity_code)
         return {"success": revoked, "message": f"Revoked entity {entity_code} for user {username}"}
     except Exception:
-        logger.exception("Lỗi khi thu hồi RLS mapping")
+        logger.exception("Failed to revoke RLS mapping")
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2728,7 +2713,7 @@ def get_user_profile(username: str):
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from None
     except Exception:
-        logger.exception("Lỗi khi lấy user profile cho %s", username)
+        logger.exception("Failed to fetch user profile for %s", username)
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2747,7 +2732,7 @@ def toggle_user_layer_privilege(username: str, payload: ToggleLayerPrivilegeRequ
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     except Exception as e:
-        logger.exception("Lỗi khi toggle layer privilege cho %s", username)
+        logger.exception("Failed to toggle layer privilege for %s", username)
         raise HTTPException(status_code=500, detail=str(e)) from None
 
 
@@ -2760,7 +2745,7 @@ def provision_user_full(payload: FullProvisionRequest):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     except Exception as e:
-        logger.exception("Lỗi khi provision user full")
+        logger.exception("Failed to run full user provisioning")
         raise HTTPException(status_code=500, detail=str(e)) from None
 
 
@@ -2773,7 +2758,7 @@ def ensure_entity_exists(payload: EntityItem):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     except Exception as e:
-        logger.exception("Lỗi khi ensure entity")
+        logger.exception("Failed to ensure entity")
         raise HTTPException(status_code=500, detail=str(e)) from None
 
 
@@ -2784,7 +2769,7 @@ def list_protected_tables():
         service = AccessGovernanceService()
         return service.list_protected_tables()
     except Exception:
-        logger.exception("Lỗi khi lấy danh sách protected tables")
+        logger.exception("Failed to list protected tables")
         raise HTTPException(status_code=500, detail="Access operation failed") from None
 
 
@@ -2795,5 +2780,5 @@ def simulate_user_query(username: str, table_name: str = "mart_regional_sales"):
         service = AccessGovernanceService()
         return service.simulate_user_query(username, table_name)
     except Exception as e:
-        logger.exception("Lỗi khi mô phỏng truy vấn user")
+        logger.exception("Failed to simulate user query")
         raise HTTPException(status_code=500, detail=str(e)) from None

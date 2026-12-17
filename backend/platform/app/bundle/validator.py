@@ -185,6 +185,7 @@ def validate_workspace(ws: WorkspaceDoc, known_connections: set[str] | None = No
                     errors.append(f"{r.path}: indexes phải là danh sách")
                 else:
                     valid_idx_types = {"btree", "hash", "gin", "gist", "brin"}
+                    seen_idx_sigs: set[str] = set()
                     for idx_item in indexes:
                         if not isinstance(idx_item, dict):
                             errors.append(f"{r.path}: index entry phải là dictionary")
@@ -196,11 +197,42 @@ def validate_workspace(ws: WorkspaceDoc, known_connections: set[str] | None = No
                             or not all(isinstance(c, str) and c.strip() for c in cols)
                         ):
                             errors.append(f"{r.path}: index columns không được rỗng và phải là danh sách tên cột")
-                        idx_type = idx_item.get("type")
-                        if idx_type is not None and idx_type not in valid_idx_types:
+                            continue
+                        norm_cols: list[str] = []
+                        col_err = False
+                        for c in cols:
+                            c_clean = c.strip()
+                            if not re.match(r"^[a-zA-Z_][a-zA-Z0-9_]{0,62}$", c_clean):
+                                errors.append(f"{r.path}: tên cột index '{c_clean}' không hợp lệ (chỉ dùng chữ cái, số, '_')")
+                                col_err = True
+                                break
+                            if c_clean.lower() in norm_cols:
+                                errors.append(f"{r.path}: trùng cột '{c_clean}' trong cùng một index")
+                                col_err = True
+                                break
+                            norm_cols.append(c_clean.lower())
+                        if col_err:
+                            continue
+                        idx_type = idx_item.get("type") or "btree"
+                        if idx_type not in valid_idx_types:
                             errors.append(
                                 f"{r.path}: index type '{idx_type}' không hợp lệ (chỉ btree|hash|gin|gist|brin)"
                             )
+                            continue
+                        idx_unique = bool(idx_item.get("unique"))
+                        if idx_type == "hash" and len(norm_cols) > 1:
+                            errors.append(
+                                f"{r.path}: PostgreSQL hash index chỉ hỗ trợ 1 cột (dùng btree cho composite index)"
+                            )
+                        if idx_unique and idx_type != "btree":
+                            errors.append(
+                                f"{r.path}: PostgreSQL UNIQUE index chỉ hỗ trợ kiểu 'btree' (không hỗ trợ '{idx_type}')"
+                            )
+                        sig = f"{idx_type}:{'u' if idx_unique else 'n'}:{','.join(norm_cols)}"
+                        if sig in seen_idx_sigs:
+                            errors.append(f"{r.path}: trùng cấu hình index cho cột ({', '.join(norm_cols)})")
+                        else:
+                            seen_idx_sigs.add(sig)
 
             tests = spec.get("tests")
             if tests is not None:

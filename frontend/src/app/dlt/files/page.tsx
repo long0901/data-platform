@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FolderInput, RefreshCw, PanelLeft } from "lucide-react";
@@ -125,6 +125,7 @@ function FileIngestionStudioInner() {
   const [confirmingRun, setConfirmingRun] = useState<{ isTest: boolean } | null>(null);
   const [isDeletingFile, setIsDeletingFile] = useState(false);
   const [isActionRunning, setIsActionRunning] = useState(false);
+  const isTriggeringRef = useRef(false);
   const [runCooldown, setRunCooldown] = useState<number>(0);
   const [prefillSourceData, setPrefillSourceData] = useState<{
     name: string;
@@ -788,23 +789,26 @@ function FileIngestionStudioInner() {
 
   // Ingestion actions
   const handleTriggerConfirm = async (withDbt: boolean, isTest: boolean) => {
+    if (isTriggeringRef.current) return;
     if (runCooldown > 0) {
       showToast(
-        `Rate limit active: Vui lòng đợi ${runCooldown}s trước khi kích hoạt chạy tiếp để tránh nghẽn Airflow!`,
+        `Rate limit active: Please wait ${runCooldown}s before triggering another run to avoid overloading Airflow!`,
         "warning"
       );
       return;
     }
-    const sourceName = matchedSource?.name || selectedFile?.sourceName;
+    const sourceName = matchedSource?.name;
     const hasDirectConfig = Boolean(
       selectedFile?.destTable && selectedFile?.status && selectedFile.status !== "landing"
     );
     if (!sourceName && !hasDirectConfig) {
       showToast("Source is not configured yet. Please configure destination mapping first.", "warning");
+      setConfirmingRun(null);
       setIsUploadModalOpen(true);
       return;
     }
 
+    isTriggeringRef.current = true;
     setIsActionRunning(true);
     try {
       if (sourceName) {
@@ -844,6 +848,7 @@ function FileIngestionStudioInner() {
     } catch (e: unknown) {
       showToast(describeTriggerError(e), "error");
     } finally {
+      isTriggeringRef.current = false;
       setIsActionRunning(false);
     }
   };
@@ -918,8 +923,8 @@ function FileIngestionStudioInner() {
               type="button"
               id="btn-dlt-files-expand-sidebar"
               onClick={toggleSidebarCollapse}
-              title="Mở rộng danh mục tệp"
-              aria-label="Mở rộng danh mục tệp"
+              title="Expand files catalog"
+              aria-label="Expand files catalog"
               className="hidden md:flex size-7 items-center justify-center rounded-lg border border-border bg-surface text-text-secondary hover:text-text-primary hover:bg-surface-light transition-colors cursor-pointer"
             >
               <PanelLeft size={16} />
@@ -957,14 +962,34 @@ function FileIngestionStudioInner() {
               onToggleLineage={() => setShowLineage((p) => !p)}
               onTestRun={() => {
                 if (runCooldown > 0) {
-                  showToast(`Rate limit active: Vui lòng đợi ${runCooldown}s trước khi chạy test!`, "warning");
+                  showToast(`Rate limit active: Please wait ${runCooldown}s before running a test!`, "warning");
+                  return;
+                }
+                const hasConfig = Boolean(
+                  matchedSource?.name ||
+                    selectedFile?.sourceName ||
+                    (selectedFile?.destTable && selectedFile?.status && selectedFile.status !== "landing")
+                );
+                if (!hasConfig) {
+                  showToast("Source is not configured yet. Please configure destination mapping first.", "warning");
+                  setIsUploadModalOpen(true);
                   return;
                 }
                 setConfirmingRun({ isTest: true });
               }}
               onTriggerRun={() => {
                 if (runCooldown > 0) {
-                  showToast(`Rate limit active: Vui lòng đợi ${runCooldown}s trước khi kích hoạt lần chạy mới!`, "warning");
+                  showToast(`Rate limit active: Please wait ${runCooldown}s before triggering a new run!`, "warning");
+                  return;
+                }
+                const hasConfig = Boolean(
+                  matchedSource?.name ||
+                    selectedFile?.sourceName ||
+                    (selectedFile?.destTable && selectedFile?.status && selectedFile.status !== "landing")
+                );
+                if (!hasConfig) {
+                  showToast("Source is not configured yet. Please configure destination mapping first.", "warning");
+                  setIsUploadModalOpen(true);
                   return;
                 }
                 setConfirmingRun({ isTest: false });
@@ -1073,6 +1098,7 @@ function FileIngestionStudioInner() {
         <SourceRunConfirmModal
           isOpen={Boolean(confirmingRun)}
           onClose={() => setConfirmingRun(null)}
+          isTriggering={isActionRunning}
           source={{
             name: selectedSourceStatus.name,
             table: selectedSourceStatus.table,

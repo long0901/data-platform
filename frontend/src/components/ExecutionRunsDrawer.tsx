@@ -183,7 +183,7 @@ export default function ExecutionRunsDrawer({
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text-secondary hover:text-primary hover:bg-surface-hover hover:border-primary/30 transition-colors shadow-2xs"
-                title="Mở trực tiếp trong Airflow 3 Web UI"
+                title="Open directly in Airflow 3 Web UI"
               >
                 <ExternalLink className="size-3.5" />
                 <span className="hidden sm:inline">Airflow UI</span>

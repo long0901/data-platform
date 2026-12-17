@@ -5,6 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LayoutGrid, Plus, Trash2, Table2, Eye, Layers, Sparkles, Split, Shield, Menu, X, PanelLeft } from "lucide-react";
 import { useTreePanelCollapse } from "@/shared/lib/persistence";
+import { useResizableSidebar } from "@/shared/lib/useResizableSidebar";
+import { SidebarResizeHandle } from "@/components/layout/SidebarResizeHandle";
 import { Button } from "@/components/ui/Button";
 import { SchemaTree, SelectedNode, isSystemTable } from "@/components/postgres/SchemaTree";
 import { CatalogTabs, TabKey } from "@/components/postgres/CatalogTabs";
@@ -58,6 +60,8 @@ function PostgresPageContent() {
   });
   const { isCollapsed: isSidebarCollapsed, toggleCollapse: toggleSidebarCollapse } =
     useTreePanelCollapse("dp_postgres_sidebar_collapsed");
+  const { width: sidebarWidth, isResizing: isResizingSidebar, handleStartResize, handleResetWidth } =
+    useResizableSidebar("dp_postgres_sidebar_width");
 
   const { data: schemas = [] } = useQuery({
     queryKey: ["pg", "schemas"],
@@ -247,9 +251,10 @@ function PostgresPageContent() {
     <div className="flex h-screen-minus-topbar overflow-hidden">
       {/* Tree View (Left Pane) */}
       <aside
-        className={`w-tree-panel shrink-0 border-r border-border bg-surface select-none ${
+        style={{ width: isSidebarCollapsed ? undefined : `${sidebarWidth}px` }}
+        className={`shrink-0 border-r border-border bg-surface select-none relative ${
           isSidebarCollapsed ? "hidden" : "hidden md:block"
-        }`}
+        } ${isResizingSidebar ? "transition-none" : "transition-width duration-75"}`}
       >
         <SchemaTree
           selected={selectedNode}
@@ -261,6 +266,10 @@ function PostgresPageContent() {
           onOpenDropRelation={(s, name, type) => setDropRelationTarget({ schema: s, name, type })}
           onOpenInsertRow={(s, table) => setInsertRowTarget({ schema: s, table })}
           onToggleCollapse={toggleSidebarCollapse}
+        />
+        <SidebarResizeHandle
+          onMouseDown={handleStartResize}
+          onDoubleClick={handleResetWidth}
         />
       </aside>
 
@@ -310,8 +319,8 @@ function PostgresPageContent() {
               type="button"
               id="btn-postgres-expand-sidebar"
               onClick={toggleSidebarCollapse}
-              title="Mở rộng danh mục schemas"
-              aria-label="Mở rộng danh mục schemas"
+              title="Expand schemas catalog"
+              aria-label="Expand schemas catalog"
               className="hidden md:flex size-7 items-center justify-center rounded-lg border border-border bg-surface text-text-secondary hover:text-text-primary hover:bg-surface-light transition-colors cursor-pointer"
             >
               <PanelLeft size={16} />

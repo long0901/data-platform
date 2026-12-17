@@ -50,6 +50,8 @@ const apiGetRecentDagRuns = vi.hoisted(() => vi.fn());
 const apiGetDagRuns = vi.hoisted(() => vi.fn());
 const apiDeleteSourcePlan = vi.hoisted(() => vi.fn());
 const apiApply = vi.hoisted(() => vi.fn());
+const apiListConnections = vi.hoisted(() => vi.fn().mockResolvedValue({ connections: [], items: [] }));
+const apiDeleteConnection = vi.hoisted(() => vi.fn());
 const invalidateQueries = vi.hoisted(() => vi.fn());
 const routerReplace = vi.hoisted(() => vi.fn());
 
@@ -87,6 +89,8 @@ vi.mock("@/lib/api", async (importOriginal) => {
     apiGetDagRuns,
     apiDeleteSourcePlan,
     apiApply,
+    apiListConnections,
+    apiDeleteConnection,
   };
 });
 

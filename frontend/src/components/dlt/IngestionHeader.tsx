@@ -187,7 +187,7 @@ export function IngestionHeader({
             className="flex items-center gap-1.5 text-text-secondary hover:text-text-primary disabled:opacity-50"
             title={
               policyTitle || (isRateLimited
-                ? `Rate limit active: Vui lòng đợi ${retrySeconds}s trước khi chạy test để tránh nghẽn queue Airflow.`
+                ? `Rate limit active: Please wait ${retrySeconds}s before running a test to avoid overloading the Airflow queue.`
                 : "Run isolated mock test (100 sample rows into raw_smoke)"
               )
             }
@@ -208,7 +208,7 @@ export function IngestionHeader({
             className="flex items-center gap-1.5 disabled:opacity-50"
             title={
               policyTitle || (isRateLimited
-                ? `Rate limit active: Vui lòng đợi ${retrySeconds}s trước khi kích hoạt lần chạy tiếp theo để bảo vệ hàng đợi Airflow.`
+                ? `Rate limit active: Please wait ${retrySeconds}s before triggering the next run to protect the Airflow queue.`
                 : "Trigger live production ingestion into schema raw"
               )
             }

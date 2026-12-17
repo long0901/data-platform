@@ -2,6 +2,8 @@
 
 import { ReactNode, useState } from "react";
 import { Search, RefreshCw, Plus, ChevronDown, ChevronRight, LucideIcon, Database, PanelLeft } from "lucide-react";
+import { useResizableSidebar } from "@/shared/lib/useResizableSidebar";
+import { SidebarResizeHandle } from "./SidebarResizeHandle";
 
 export interface TreeSidebarItem {
   id: string;
@@ -59,6 +61,8 @@ export function MasterTreeSidebar({
   onToggleCollapse,
 }: MasterTreeSidebarProps) {
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const { width: sidebarWidth, isResizing, handleStartResize, handleResetWidth } =
+    useResizableSidebar("dp_tree_sidebar_width");
 
   const toggleGroup = (key: string) => {
     setExpandedGroups((prev) => ({
@@ -69,9 +73,10 @@ export function MasterTreeSidebar({
 
   return (
     <aside
-      className={`w-tree-panel shrink-0 border-r border-border bg-surface flex-col h-full select-none ${
+      style={{ width: isCollapsed ? undefined : `${sidebarWidth}px` }}
+      className={`shrink-0 border-r border-border bg-surface flex-col h-full select-none relative ${
         isCollapsed ? "hidden" : "hidden md:flex"
-      } ${className}`}
+      } ${isResizing ? "transition-none" : "transition-width duration-75"} ${className}`}
     >
       <div className="flex flex-col gap-4 overflow-y-auto p-4 flex-1">
         {/* 1. Search Box (Exact dbt Style) */}
@@ -119,8 +124,8 @@ export function MasterTreeSidebar({
                 type="button"
                 id="btn-master-collapse-sidebar"
                 onClick={onToggleCollapse}
-                aria-label="Thu gọn danh mục"
-                title="Thu gọn danh mục"
+                aria-label="Collapse catalog"
+                title="Collapse catalog"
                 className="flex size-6 items-center justify-center rounded p-1 text-text-secondary hover:bg-bg hover:text-text-primary transition-colors cursor-pointer"
               >
                 <PanelLeft size={14} aria-hidden="true" />
@@ -229,6 +234,10 @@ export function MasterTreeSidebar({
           </div>
         )}
       </div>
+      <SidebarResizeHandle
+        onMouseDown={handleStartResize}
+        onDoubleClick={handleResetWidth}
+      />
     </aside>
   );
 }

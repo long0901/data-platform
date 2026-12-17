@@ -30,7 +30,7 @@ export function LogDiagnosticianBox({
       setResponse(res);
       setExpanded(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Không thể phân tích log");
+      setError(err instanceof Error ? err.message : "Unable to analyze execution logs");
     } finally {
       setLoading(false);
     }
@@ -57,7 +57,7 @@ export function LogDiagnosticianBox({
               </span>
             </div>
             <p className="text-2xs text-text-secondary">
-              Chẩn đoán nguyên nhân lỗi thực thi pipeline qua AI Gateway với kiểm duyệt an toàn
+              Diagnose pipeline execution failures via AI Gateway with safety redaction
             </p>
           </div>
         </div>
@@ -80,8 +80,8 @@ export function LogDiagnosticianBox({
               type="button"
               onClick={() => setExpanded(!expanded)}
               className="text-text-secondary hover:text-text-primary p-1 rounded transition-colors cursor-pointer"
-              title={expanded ? "Thu gọn" : "Mở rộng"}
-              aria-label={expanded ? "Thu gọn chẩn đoán" : "Mở rộng chẩn đoán"}
+              title={expanded ? "Collapse" : "Expand"}
+              aria-label={expanded ? "Collapse diagnosis" : "Expand diagnosis"}
             >
               {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>

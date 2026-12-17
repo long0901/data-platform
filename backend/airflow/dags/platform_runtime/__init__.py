@@ -169,6 +169,96 @@ def import_source_module(source: str, build_dir: Path, fresh: bool = False):
     return __import__(f"sources.{source}", fromlist=[source])
 
 
+def _decrypt_connection_secret(stored: str) -> str:
+    if not stored or not stored.startswith("enc:v1:"):
+        return stored
+    import base64
+    import hashlib
+    import hmac
+
+    raw_key = (
+        os.environ.get("PLATFORM_CONNECTION_KEY")
+        or os.environ.get("AIRFLOW__CORE__FERNET_KEY")
+        or os.environ.get("PLATFORM_API_TOKEN")
+        or "data-platform-local-conn-key-v1"
+    ).encode("utf-8")
+    raw = base64.urlsafe_b64decode(stored[len("enc:v1:") :].encode("ascii"))
+    if len(raw) < 64:
+        raise ValueError("Corrupted encrypted connection secret")
+    salt, nonce, tag, ct = raw[:16], raw[16:32], raw[32:64], raw[64:]
+    material = hashlib.pbkdf2_hmac("sha256", raw_key, salt, 60_000, dklen=64)
+    enc_key, mac_key = material[:32], material[32:]
+    expected = hmac.new(mac_key, salt + nonce + ct, hashlib.sha256).digest()
+    if not hmac.compare_digest(tag, expected):
+        raise ValueError("Invalid connection secret signature — check PLATFORM_CONNECTION_KEY")
+    blocks = bytearray()
+    counter = 0
+    while len(blocks) < len(ct):
+        blocks.extend(hashlib.sha256(enc_key + nonce + counter.to_bytes(4, "big")).digest())
+        counter += 1
+    return bytes(a ^ b for a, b in zip(ct, blocks[: len(ct)], strict=True)).decode("utf-8")
+
+
+def _load_dynamic_connection_urls() -> dict[str, str]:
+    """Read UI-managed connections from <WORKSPACE_DIR>/.connections.json and build SQLAlchemy URLs."""
+    import json
+    from urllib.parse import quote_plus
+
+    conn_file = Path(os.environ.get("PLATFORM_WORKSPACE_DIR", "/opt/platform/workspace")) / ".connections.json"
+    if not conn_file.is_file():
+        return {}
+    try:
+        data = json.loads(conn_file.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"[WARN] Failed to read {conn_file}: {exc}")
+        return {}
+    if not isinstance(data, dict):
+        return {}
+
+    driver_map = {
+        "postgres": "postgresql+psycopg2",
+        "mysql": "mysql+pymysql",
+        "mssql": "mssql+pymssql",
+    }
+    urls: dict[str, str] = {}
+    for name, rec in data.items():
+        if not isinstance(name, str) or not isinstance(rec, dict):
+            continue
+        driver = driver_map.get(str(rec.get("db_type") or ""))
+        if not driver:
+            continue
+        password = _decrypt_connection_secret(str(rec.get("password_enc") or ""))
+        user_enc = quote_plus(str(rec.get("username") or ""))
+        pass_enc = quote_plus(password)
+        db_enc = quote_plus(str(rec.get("database") or ""))
+        host = str(rec.get("host") or "")
+        port = int(rec.get("port") or 5432)
+        db_type = str(rec.get("db_type") or "")
+        base_url = f"{driver}://{user_enc}:{pass_enc}@{host}:{port}/{db_enc}"
+        if rec.get("ssl"):
+            if db_type == "postgres":
+                base_url += "?sslmode=require"
+            elif db_type == "mysql":
+                base_url += f"?ssl_ca={quote_plus('/etc/ssl/certs/ca-certificates.crt')}"
+        urls[name.strip().lower()] = base_url
+    return urls
+
+
+def hydrate_connection_env() -> None:
+    """Inject UI-managed connection URLs into os.environ['PLATFORM_CONN_<NAME>'] for dlt tasks."""
+    for name, url in _load_dynamic_connection_urls().items():
+        os.environ[f"PLATFORM_CONN_{name.upper()}"] = url
+
+
+def resolve_connection_url(name: str) -> str | None:
+    """Resolve a connection URL from .connections.json first, falling back to env var."""
+    clean = name.strip().lower()
+    urls = _load_dynamic_connection_urls()
+    if clean in urls:
+        return urls[clean]
+    return os.environ.get(f"PLATFORM_CONN_{clean.upper()}")
+
+
 def make_dlt_callable(source: str, build_dir: Path):
     """Task nạp một dlt source trong DAG batch. Lazy import — parse DAG không cần lib dlt.
 
@@ -178,6 +268,7 @@ def make_dlt_callable(source: str, build_dir: Path):
     """
 
     def callable_func(**context) -> None:
+        hydrate_connection_env()
         conf = conf_of(context)
         mod = import_source_module(source, build_dir)
         mod.ingest(test_mode=bool(conf.get("test")))
@@ -241,7 +332,7 @@ def run_dbt(
         env={**os.environ, "DBT_LOG_PATH": str(log_dir)},
     )
     if proc.returncode != 0:
-        raise RuntimeError(f"dbt {action} thất bại (exit {proc.returncode}) — xem log phía trên")
+        raise RuntimeError(f"dbt {action} failed (exit {proc.returncode}) — see logs above")
 
 
 def sync_vector_embeddings_hook(build_dir: Path, target_model: str | None = None) -> None:
@@ -525,7 +616,7 @@ def make_notify_callable(notify: dict):
 
             url = notify.get("url") or ""
             if not url.startswith("https://"):
-                raise ValueError(f"notify.url phải là https://, nhận: {url!r}")
+                raise ValueError(f"notify.url must start with https://, got: {url!r}")
             body = dict(notify.get("payload") or {})
             body.setdefault("status", "failed" if is_failed else "success")
             if is_failed:
@@ -566,11 +657,11 @@ def resolve_adhoc_source(conf: dict) -> tuple[str, dict]:
     """Lấy (name, spec) của source từ conf, sau khi đối chiếu allowlist trong bundle."""
     name = conf.get("source")
     if not isinstance(name, str) or not name:
-        raise ValueError('conf.source bắt buộc — vd {"source": "orders_navision"}')
+        raise ValueError('conf.source is required — e.g. {"source": "orders_navision"}')
     sources = load_bundle_docs("dlt_source")
     if name not in sources:
         raise ValueError(
-            f"source {name!r} không có trong bundle đang active (có: {sorted(sources) or 'chưa Apply bundle nào'})"
+            f"source {name!r} not found in active bundle (available: {sorted(sources) or 'no bundle applied'})"
         )
     return name, sources[name]
 
@@ -588,12 +679,12 @@ def _adhoc_file_import(conf: dict[str, Any]) -> None:
     file_path = conf.get("file_path")
     dest_table = conf.get("dest_table")
     if not file_path or not dest_table:
-        raise ValueError("conf.file_path và conf.dest_table bắt buộc cho file_import")
+        raise ValueError("conf.file_path and conf.dest_table are required for file_import")
 
     landing_dir = os.environ.get("LANDING_DIR", "/opt/landing")
     target = (Path(landing_dir) / file_path).resolve()
     if not target.exists():
-        raise ValueError(f"File '{file_path}' không tồn tại trong landing zone ({landing_dir})")
+        raise ValueError(f"File '{file_path}' not found in landing zone ({landing_dir})")
 
     write_disposition = str(conf.get("write_disposition", "merge")).lower()
     primary_key = conf.get("primary_key")
@@ -965,6 +1056,7 @@ def adhoc_ingest_callable(**context) -> None:
         _adhoc_file_import(conf)
         return
 
+    hydrate_connection_env()
     name, _spec = resolve_adhoc_source(conf)
     test_mode = bool(conf.get("test", True))
     build = current_build_dir()
@@ -1007,14 +1099,14 @@ def adhoc_dbt_callable(**context) -> None:
     select = conf.get("select")
     action = conf.get("action") or "preview"
     if action not in DBT_ACTIONS:
-        raise ValueError(f"action {action!r} không hợp lệ — chỉ {sorted(DBT_ACTIONS)}")
+        raise ValueError(f"Invalid action {action!r} — allowed: {sorted(DBT_ACTIONS)}")
 
     models = load_bundle_docs("dbt_model")
     seeds = load_bundle_docs("dbt_seed")
     valid_targets = set(models) | set(seeds)
     if select and select != "ALL":
         if select not in valid_targets:
-            raise ValueError(f"select {select!r} không có trong bundle: {sorted(valid_targets)}")
+            raise ValueError(f"select {select!r} not found in bundle: {sorted(valid_targets)}")
 
     cmd, flags = DBT_ACTIONS[action]
     target_dir = dbt_target_dir(context["dag"].dag_id, context["run_id"])

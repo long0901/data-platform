@@ -30,38 +30,30 @@ import {
   Save,
   RotateCcw,
   Copy,
-  FileSpreadsheet,
-  Upload,
   PanelLeft,
 } from "lucide-react";
 import { useTreePanelCollapse } from "@/shared/lib/persistence";
+import { useResizableSidebar } from "@/shared/lib/useResizableSidebar";
+import { SidebarResizeHandle } from "@/components/layout/SidebarResizeHandle";
 import { LazyMonaco } from "@/components/LazyMonaco";
 import LineageGraph, { type LineageData } from "@/components/LineageGraph";
 import {
   apiApply,
   apiDeleteModelPlan,
-  apiDeleteSeedPlan,
   apiGet,
   apiGetDagRuns,
   apiGetModels,
   apiGetModelDetail,
   apiGetModelCompiled,
   apiGetModelTests,
-  apiGetSeeds,
-  apiGetSeedDetail,
-  apiGetSeedPreviewData,
   apiRunModel,
-  apiRunSeed,
   apiRunSource,
   apiRunLogs,
   apiUpsertModelPlan,
-  apiUpsertSeedPlan,
   apiGetWorkspaceFile,
   apiSaveWorkspaceFilePlan,
   type ModelSummaryItem,
   type ModelDetailItem,
-  type SeedSummaryItem,
-  type SeedDetailItem,
   type ModelRunAction,
   type ModelRunOptions,
 } from "@/lib/api";
@@ -70,7 +62,6 @@ import { DropdownMenu } from "@/components/ui/DropdownMenu";
 import { Tabs } from "@/components/ui/Tabs";
 import { ConfirmDangerDialog } from "@/components/ui/ConfirmDangerDialog";
 import { ModelFormModal, type ModelDoc } from "@/components/ui/ModelFormModal";
-import { SeedFormModal } from "@/components/ui/SeedFormModal";
 import RunTerminal from "@/components/RunTerminal";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
@@ -91,8 +82,7 @@ const ORDERED_LAYERS = ["staging", "dwh", "mart"];
 
 type TabKey = "preview" | "sql" | "yaml" | "tests" | "logs";
 type RawSourceTabKey = "preview" | "config" | "downstream";
-type SeedTabKey = "preview" | "csv" | "downstream";
-type SelectionKind = "model" | "source" | "seed";
+type SelectionKind = "model" | "source";
 
 interface ActiveRunInfo {
   dagId: string;
@@ -141,6 +131,8 @@ function DbtPageContent() {
   const [rawSourceTab, setRawSourceTab] = useState<RawSourceTabKey>("preview");
   const { isCollapsed: isSidebarCollapsed, toggleCollapse: toggleSidebarCollapse } =
     useTreePanelCollapse("dp_dbt_sidebar_collapsed");
+  const { width: sidebarWidth, isResizing: isResizingSidebar, handleStartResize, handleResetWidth } =
+    useResizableSidebar("dp_dbt_sidebar_width");
 
   const [showLineage, setShowLineage] = useState(true);
   const [isLineageExpanded, setIsLineageExpanded] = useState(false);
@@ -155,17 +147,7 @@ function DbtPageContent() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingModel, setEditingModel] = useState<ModelDoc | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
-  const [deleteTargetKind, setDeleteTargetKind] = useState<"model" | "seed">("model");
   const [isDeleting, setIsDeleting] = useState(false);
-
-  // Seed Management State
-  const [seedTab, setSeedTab] = useState<SeedTabKey>("preview");
-  const [seedModalOpen, setSeedModalOpen] = useState(false);
-  const [editingSeed, setEditingSeed] = useState<SeedDetailItem | null>(null);
-  const [isSeedsExpanded, setIsSeedsExpanded] = useState(false);
-  const [newMenuOpen, setNewMenuOpen] = useState(false);
-  const [editedSeedCsv, setEditedSeedCsv] = useState<string>("");
-  const [isSavingSeedCsv, setIsSavingSeedCsv] = useState(false);
 
   // Terminal & Live Node Status Runner State
   const [activeRun, setActiveRun] = useState<ActiveRunInfo | null>(null);
@@ -194,6 +176,9 @@ function DbtPageContent() {
         showToast(`Model '${selectedDetail.name}' SQL saved successfully!`, "success");
         await Promise.all([
           refetchModels(),
+          refetchSelectedDetail(),
+          queryClient.invalidateQueries({ queryKey: ["dbt", "model", selectedModelName] }),
+          queryClient.invalidateQueries({ queryKey: ["dbt", "lineage"] }),
           queryClient.invalidateQueries({ queryKey: ["workspace", "file", modelYamlPath] }),
         ]);
         if (andBuild) {
@@ -288,25 +273,6 @@ function DbtPageContent() {
       ),
   });
 
-  // Seeds Query
-  const {
-    data: seedsData,
-    isLoading: seedsLoading,
-    refetch: refetchSeeds,
-    isFetching: seedsFetching,
-  } = useQuery({
-    queryKey: ["workspace", "seeds"],
-    queryFn: () => apiGetSeeds(),
-  });
-
-  const seeds: SeedSummaryItem[] = useMemo(() => seedsData?.seeds || [], [seedsData]);
-
-  const filteredSeeds = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return seeds;
-    return seeds.filter((s) => s.name.toLowerCase().includes(q));
-  }, [seeds, searchQuery]);
-
   // 2. Fetch Active adhoc_dbt DAG Runs to maintain live status across page refreshes
   const { data: adhocRunsData, refetch: refetchAdhocRuns } = useQuery({
     queryKey: ["airflow", "dag_runs", "adhoc_dbt"],
@@ -363,7 +329,7 @@ function DbtPageContent() {
 
   // Selected Item references
   const selectedModelName = selectedKind === "model" ? selectedId : null;
-  const selectedSeedName = selectedKind === "seed" ? selectedId : null;
+  const selectedSeedName = null;
 
   const selectedSource = useMemo(() => {
     if (selectedKind !== "source" || !selectedId) return null;
@@ -374,138 +340,43 @@ function DbtPageContent() {
     );
   }, [selectedKind, selectedId, rawSources]);
 
-  // Selected Seed Detail
-  const { data: selectedSeedDetail, refetch: refetchSeedDetail } = useQuery({
-    queryKey: ["workspace", "seed", selectedSeedName],
-    queryFn: ({ signal }) => (selectedSeedName ? apiGetSeedDetail(selectedSeedName, signal) : null),
-    enabled: Boolean(selectedSeedName),
-  });
-
-  const {
-    data: seedPreviewData,
-    isLoading: seedPreviewLoading,
-    refetch: refetchSeedPreview,
-  } = useQuery({
-    queryKey: ["workspace", "seed_preview", selectedSeedName],
-    queryFn: () => (selectedSeedName ? apiGetSeedPreviewData(selectedSeedName, 50) : null),
-    enabled: Boolean(selectedSeedName && seedTab === "preview"),
-  });
-
-  useEffect(() => {
-    if (selectedSeedDetail?.spec?.csv_content != null) {
-      setEditedSeedCsv(selectedSeedDetail.spec.csv_content);
-    }
-  }, [selectedSeedDetail?.spec?.csv_content, selectedSeedName]);
-
-  const seedDownstreamModels = useMemo(() => {
-    if (!selectedSeedName || !lineage?.edges) return [];
-    return lineage.edges
-      .filter((e) => e.source === selectedSeedName || e.source === `seed.${selectedSeedName}` || e.source === `dwh.${selectedSeedName}`)
-      .map((e) => e.target.replace(/^(model|stg|fct|dim|mart)\./, ""));
-  }, [selectedSeedName, lineage]);
-
-  const seedRows: unknown[][] = useMemo(() => {
-    if (!seedPreviewData?.rows || !seedPreviewData?.columns) return [];
-    return seedPreviewData.rows.map((row) =>
-      seedPreviewData.columns.map((col) => row[col])
-    );
-  }, [seedPreviewData]);
-
-  const seedTabs: { key: SeedTabKey; label: string }[] = [
-    { key: "preview", label: "Preview (PostgreSQL Data)" },
-    { key: "csv", label: "CSV Editor" },
-    { key: "downstream", label: `Downstream Models (${seedDownstreamModels.length})` },
-  ];
-
-  const handleRunSeed = async (name: string) => {
-    setRunningAction("seed");
-    try {
-      const res = await apiRunSeed(name);
-      showToast(`dbt seed started for '${name}'`, "success");
-      setActiveRun({
-        dagId: res.dag_id,
-        runId: res.dag_run_id,
-        taskId: res.task_id,
-        action: "run",
-        modelName: name,
-      });
-      setNodeStatuses((prev) => ({ ...prev, [name]: "running" }));
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : String(err), "error");
-    } finally {
-      setRunningAction(null);
-    }
-  };
-
-  const handleSaveSeedCsv = async () => {
-    if (!selectedSeedDetail) return;
-    setIsSavingSeedCsv(true);
-    try {
-      const spec = { ...selectedSeedDetail.spec, csv_content: editedSeedCsv };
-      const planRes = await apiUpsertSeedPlan({ name: selectedSeedDetail.name, spec });
-      if (planRes.errors && planRes.errors.length > 0) {
-        showToast(`Configuration error: ${planRes.errors.join("; ")}`, "error");
-        return;
-      }
-      if (!planRes.plan_id) {
-        showToast("No plan ID returned from server", "error");
-        return;
-      }
-      const applyRes = await apiApply(planRes.plan_id, true);
-      if (applyRes.status === "applied") {
-        showToast(`Seed '${selectedSeedDetail.name}' CSV saved successfully!`, "success");
-        await refetchSeeds();
-        await refetchSeedDetail();
-        await refetchSeedPreview();
-      } else {
-        showToast(`Save failed: ${JSON.stringify(applyRes)}`, "error");
-      }
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : String(err), "error");
-    } finally {
-      setIsSavingSeedCsv(false);
-    }
-  };
-
-  const handleDeleteSeed = async (name: string) => {
-    setIsDeleting(true);
-    try {
-      const planRes = await apiDeleteSeedPlan(name);
-      if (!planRes.plan_id) {
-        showToast("No plan ID returned", "error");
-        return;
-      }
-      await apiApply(planRes.plan_id, true);
-      showToast(`Seed '${name}' deleted successfully!`, "success");
-      setDeleteConfirm(null);
-      refetchSeeds();
-      setSelectedId(null);
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : String(err), "error");
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
   // Selected Model Detail
-  const { data: selectedDetail } = useQuery({
+  const { data: selectedDetail, refetch: refetchSelectedDetail } = useQuery({
     queryKey: ["dbt", "model", selectedModelName],
     queryFn: ({ signal }) => (selectedModelName ? apiGetModelDetail(selectedModelName, signal) : null),
     enabled: Boolean(selectedModelName),
   });
 
-  // Sync active status when an adhoc run is executing
+  // Sync active status when an adhoc run is executing or finishes
   useEffect(() => {
-    if (latestAdhocRun && (latestAdhocRun.state === "running" || latestAdhocRun.state === "queued")) {
+    if (!latestAdhocRun) return;
+    if (latestAdhocRun.state === "running" || latestAdhocRun.state === "queued") {
       setActiveRunTitle(`dbt execution in progress (${latestAdhocRun.state})`);
       if (selectedDetail?.name) {
-        setNodeStatuses((prev) => ({
-          ...prev,
-          [selectedDetail.name]: latestAdhocRun.state === "running" ? "running" : "queued",
-        }));
+        const modelKey = selectedDetail.name;
+        setNodeStatuses((prev) => {
+          // Do not overwrite a completed status from the live poller/terminal
+          if (prev[modelKey] === "success" || prev[modelKey] === "failed") return prev;
+          return {
+            ...prev,
+            [modelKey]: latestAdhocRun.state === "running" ? "running" : "queued",
+          };
+        });
+      }
+    } else if (latestAdhocRun.state === "success" || latestAdhocRun.state === "failed") {
+      setActiveRunTitle("");
+      if (selectedDetail?.name) {
+        const modelKey = selectedDetail.name;
+        const finalSt: NodeRunStatus = latestAdhocRun.state === "success" ? "success" : "failed";
+        setNodeStatuses((prev) => {
+          if (prev[modelKey] === "running" || prev[modelKey] === "queued") {
+            return { ...prev, [modelKey]: finalSt };
+          }
+          return prev;
+        });
       }
     }
-  }, [latestAdhocRun, selectedDetail]);
+  }, [latestAdhocRun, selectedDetail?.name]);
 
 
 
@@ -623,6 +494,9 @@ function DbtPageContent() {
 
   // Editable SQL state
   const [editedSql, setEditedSql] = useState<string>("");
+  const savedSql = String(selectedDetail?.spec?.sql || selectedDetail?.spec?.raw_sql || "");
+  const isSqlDirty =
+    editedSql.replace(/\r\n/g, "\n").trimEnd() !== savedSql.replace(/\r\n/g, "\n").trimEnd();
   useEffect(() => {
     if (selectedDetail?.spec?.sql != null) {
       setEditedSql(selectedDetail.spec.sql);
@@ -767,7 +641,7 @@ function DbtPageContent() {
 
             if (action === "test" && logRes.state === "failed") {
               if (hasMissingTableError) {
-                toastMsg = "Bảng dữ liệu chưa tồn tại trong Database. Vui lòng bấm 'Build This Model' trước khi test!";
+                toastMsg = "Table does not exist in the database yet. Please click 'Build This Model' before testing!";
               } else if (logRes.error_summary) {
                 toastMsg = `dbt TEST failed: ${logRes.error_summary}`;
               }
@@ -979,9 +853,10 @@ function DbtPageContent() {
     <div className="flex h-screen-minus-topbar overflow-hidden">
       {/* Left Tree Panel (Exact Postgres Style with RAW Sources & Models) */}
       <aside
-        className={`w-tree-panel shrink-0 border-r border-border bg-surface flex-col h-full select-none ${
+        style={{ width: isSidebarCollapsed ? undefined : `${sidebarWidth}px` }}
+        className={`shrink-0 border-r border-border bg-surface flex-col h-full select-none relative ${
           isSidebarCollapsed ? "hidden" : "hidden md:flex"
-        }`}
+        } ${isResizingSidebar ? "transition-none" : "transition-width duration-75"}`}
       >
         <div className="flex flex-col gap-4 overflow-y-auto p-4 flex-1">
           {/* Search Box */}
@@ -1015,7 +890,7 @@ function DbtPageContent() {
               >
                 <RefreshCw
                   size={14}
-                  className={modelsFetching || seedsFetching ? "animate-spin" : ""}
+                  className={modelsFetching ? "animate-spin" : ""}
                   aria-hidden="true"
                 />
               </button>
@@ -1023,8 +898,8 @@ function DbtPageContent() {
                 type="button"
                 id="btn-dbt-collapse-sidebar"
                 onClick={toggleSidebarCollapse}
-                aria-label="Thu gọn danh mục models"
-                title="Thu gọn danh mục models"
+                aria-label="Collapse models catalog"
+                title="Collapse models catalog"
                 className="flex size-6 items-center justify-center rounded p-1 text-text-secondary hover:bg-bg hover:text-text-primary transition-colors cursor-pointer"
               >
                 <PanelLeft size={14} aria-hidden="true" />
@@ -1032,53 +907,23 @@ function DbtPageContent() {
             </div>
           </div>
 
-          {/* Subheader MODELS & SOURCES with + New Dropdown */}
+          {/* Subheader MODELS & SOURCES with + New Model */}
           <div className="mb-1.5 flex items-center justify-between border-b border-border px-2 pb-2">
             <span className="text-2xs font-bold uppercase tracking-wider text-text-secondary">
               MODELS & SOURCES
             </span>
-            <div className="relative">
-              <button
-                type="button"
-                id="dbt-new-button"
-                onClick={() => setNewMenuOpen((prev) => !prev)}
-                className="flex items-center gap-1 text-xs font-medium text-text-secondary hover:text-primary transition-colors cursor-pointer"
-              >
-                <Plus size={16} aria-hidden="true" />
-                <span>New</span>
-                <ChevronDown size={12} className="text-text-disabled" />
-              </button>
-              {newMenuOpen && (
-                <div className="absolute right-0 top-full mt-1 w-44 rounded-lg border border-border bg-surface p-1 shadow-lg z-50 animate-in fade-in zoom-in-95 duration-100">
-                  <button
-                    type="button"
-                    id="new-model-menu-item"
-                    onClick={() => {
-                      setNewMenuOpen(false);
-                      setEditingModel(null);
-                      setModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-text-primary hover:bg-bg cursor-pointer"
-                  >
-                    <Table2 size={13} className="text-primary" />
-                    <span>+ New dbt Model</span>
-                  </button>
-                  <button
-                    type="button"
-                    id="new-seed-menu-item"
-                    onClick={() => {
-                      setNewMenuOpen(false);
-                      setEditingSeed(null);
-                      setSeedModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-text-primary hover:bg-bg cursor-pointer"
-                  >
-                    <FileSpreadsheet size={13} className="text-primary" />
-                    <span>+ New dbt Seed (CSV)</span>
-                  </button>
-                </div>
-              )}
-            </div>
+            <button
+              type="button"
+              id="dbt-new-button"
+              onClick={() => {
+                setEditingModel(null);
+                setModalOpen(true);
+              }}
+              className="flex items-center gap-1 text-xs font-medium text-text-secondary hover:text-primary transition-colors cursor-pointer"
+            >
+              <Plus size={16} aria-hidden="true" />
+              <span>New</span>
+            </button>
           </div>
 
           <div className="space-y-3">
@@ -1199,61 +1044,12 @@ function DbtPageContent() {
               })
             )}
 
-            {/* 3. SEEDS Collapsible Group (Positioned at bottom) */}
-            <div className="space-y-0.5">
-              <button
-                type="button"
-                onClick={() => setIsSeedsExpanded((prev) => !prev)}
-                className="flex w-full items-center justify-between rounded px-2 py-1 text-left text-xs font-semibold uppercase tracking-wider text-text-secondary hover:bg-bg/50 cursor-pointer"
-              >
-                <div className="flex items-center gap-1.5">
-                  {isSeedsExpanded || Boolean(searchQuery.trim()) ? <ChevronDown size={14} className="text-text-secondary shrink-0" /> : <ChevronRight size={14} className="text-text-secondary shrink-0" />}
-                  <Layers size={14} className="text-text-secondary shrink-0" aria-hidden="true" />
-                  <span>SEEDS</span>
-                </div>
-                <span className="text-3xs font-mono font-normal text-text-disabled">
-                  {filteredSeeds.length}
-                </span>
-              </button>
-
-              {(isSeedsExpanded || Boolean(searchQuery.trim())) && (
-                <ul className="space-y-0.5 pl-3">
-                  {filteredSeeds.length === 0 ? (
-                    <li className="px-2.5 py-1.5 text-xs text-text-disabled italic">No seeds</li>
-                  ) : (
-                    filteredSeeds.map((s) => {
-                      const isSelected = selectedKind === "seed" && selectedId === s.name;
-                      return (
-                        <li key={s.name}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedKind("seed");
-                              setSelectedId(s.name);
-                            }}
-                            className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-13 transition-colors ${
-                              isSelected
-                                ? "bg-primary-light font-semibold text-primary"
-                                : "text-text-secondary hover:bg-bg hover:text-text-primary"
-                            }`}
-                          >
-                            <FileSpreadsheet
-                              size={14}
-                              className={`shrink-0 ${isSelected ? "text-primary" : "text-text-secondary"
-                                }`}
-                              aria-hidden="true"
-                            />
-                            <span className={`truncate font-normal ${isSelected ? "font-semibold text-primary" : "text-text-primary"}`}>{s.name}</span>
-                          </button>
-                        </li>
-                      );
-                    })
-                  )}
-                </ul>
-              )}
-            </div>
           </div>
         </div>
+        <SidebarResizeHandle
+          onMouseDown={handleStartResize}
+          onDoubleClick={handleResetWidth}
+        />
       </aside>
 
       {/* Main Content Area (Exact Postgres Style) */}
@@ -1264,8 +1060,8 @@ function DbtPageContent() {
               type="button"
               id="btn-dbt-expand-sidebar"
               onClick={toggleSidebarCollapse}
-              title="Mở rộng danh mục models"
-              aria-label="Mở rộng danh mục models"
+              title="Expand models catalog"
+              aria-label="Expand models catalog"
               className="hidden md:flex size-7 items-center justify-center rounded-lg border border-border bg-surface text-text-secondary hover:text-text-primary hover:bg-surface-light transition-colors cursor-pointer"
             >
               <PanelLeft size={16} />
@@ -1298,14 +1094,6 @@ function DbtPageContent() {
               nodeStatuses={nodeStatuses}
               activeRunTitle={activeRunTitle}
               onOpenLogs={() => setActiveTab("logs")}
-              onRunBuild={() => {
-                setCustomRunAction("build");
-                setCustomRunModalOpen(true);
-              }}
-              onRunTest={() => {
-                setCustomRunAction("test");
-                setCustomRunModalOpen(true);
-              }}
               runningAction={runningAction}
             />
           </div>
@@ -1511,221 +1299,6 @@ function DbtPageContent() {
               </div>
             )}
           </div>
-        ) : selectedKind === "seed" && selectedSeedDetail ? (
-          /* VIEW C: Selected dbt Seed Details */
-          <div className="space-y-4">
-            {/* Header with Breadcrumb, Title and Action Toolbar */}
-            <div className="flex flex-col gap-3.5 xl:flex-row xl:items-start xl:justify-between border-b border-border pb-4">
-              <div className="min-w-0 flex-1 space-y-1">
-                {/* Breadcrumb Header */}
-                <div className="flex items-center gap-1.5 text-13 text-text-secondary">
-                  <span>dbt</span>
-                  <span>/</span>
-                  <span className="text-text-secondary font-medium">seeds</span>
-                  <span>/</span>
-                  <span className="font-semibold text-text-primary font-mono">
-                    {selectedSeedDetail.name}
-                  </span>
-                </div>
-
-                {/* Title Row */}
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <FileSpreadsheet size={20} className="shrink-0 text-text-primary" aria-hidden="true" />
-                  <h1 className="text-xl font-bold tracking-tight text-text-primary font-mono break-all">
-                    {selectedSeedDetail.name}
-                  </h1>
-                  <span className="rounded border border-border bg-surface px-2 py-0.5 text-2xs font-semibold uppercase tracking-wider text-text-secondary">
-                    DBT SEED
-                  </span>
-                  <span className="rounded border border-border bg-surface px-2 py-0.5 font-mono text-2xs text-text-secondary">
-                    {selectedSeedDetail.schema}.{selectedSeedDetail.name}
-                  </span>
-                </div>
-              </div>
-
-              {/* Action Toolbar on Header: Max 2 primary actions + 3-dots Menu */}
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowLineage((prev) => !prev)}
-                  className="flex items-center gap-1.5 text-text-secondary"
-                  title="Toggle Lineage Graph"
-                >
-                  <GitBranch size={14} aria-hidden="true" />
-                  <span>{showLineage ? "Hide Lineage" : "Show Lineage"}</span>
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  id="run-seed-btn"
-                  onClick={() => handleRunSeed(selectedSeedDetail.name)}
-                  disabled={runningAction === "seed"}
-                  className="flex items-center gap-1.5"
-                >
-                  <Play size={14} aria-hidden="true" />
-                  <span>{runningAction === "seed" ? "Running..." : "Run dbt seed"}</span>
-                </Button>
-
-                <DropdownMenu
-                  items={[
-                    {
-                      label: "Edit Config",
-                      icon: <Pencil size={14} aria-hidden="true" />,
-                      onClick: () => {
-                        setEditingSeed(selectedSeedDetail);
-                        setSeedModalOpen(true);
-                      },
-                    },
-                    {
-                      label: "Delete Seed",
-                      icon: <Trash2 size={14} aria-hidden="true" />,
-                      onClick: () => {
-                        setDeleteTargetKind("seed");
-                        setDeleteConfirm(selectedSeedDetail.name);
-                      },
-                      danger: true,
-                    },
-                  ]}
-                  variant="secondary"
-                  ariaLabel="More seed actions"
-                />
-              </div>
-            </div>
-
-            {/* Underline Tabs Navigation for Seed */}
-            <Tabs tabs={seedTabs.map((tab) => ({ id: tab.key, label: tab.label }))} activeTab={seedTab} onChange={(key) => setSeedTab(key as SeedTabKey)} ariaLabel="Seed tabs" />
-
-            {/* Tab 1: Live Data Preview */}
-            {seedTab === "preview" && (
-              <div className="flex flex-col">
-                <DataTablePreview
-                  tableName={`${selectedSeedDetail.schema}.${selectedSeedDetail.name}`}
-                  columns={seedPreviewData?.columns || []}
-                  rows={seedRows}
-                  totalRows={seedPreviewData?.total_rows}
-                  loading={seedPreviewLoading}
-                  onRefresh={() => refetchSeedPreview()}
-                  actions={
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => handleRunSeed(selectedSeedDetail.name)}
-                      className="gap-1 text-xs"
-                    >
-                      <Play size={13} aria-hidden="true" />
-                      <span>Run dbt seed</span>
-                    </Button>
-                  }
-                />
-              </div>
-            )}
-
-            {/* Tab 2: CSV Editor */}
-            {seedTab === "csv" && (
-              <div className="rounded-xl border border-border bg-surface shadow-xs p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-semibold text-text-primary">
-                      Raw Seed CSV Content
-                    </h3>
-                    <p className="text-2xs text-text-secondary mt-0.5">
-                      Directly edit the CSV reference table. Changes will be planned and applied to <code className="font-mono">{selectedSeedDetail.path}</code>.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <label className="cursor-pointer rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text-secondary hover:border-primary hover:text-primary transition-colors shadow-2xs flex items-center gap-1">
-                      <Upload size={13} aria-hidden="true" />
-                      <span>Upload CSV</span>
-                      <input
-                        type="file"
-                        accept=".csv"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            const reader = new FileReader();
-                            reader.onload = (evt) => {
-                              const content = evt.target?.result as string;
-                              if (content) setEditedSeedCsv(content);
-                            };
-                            reader.readAsText(file);
-                          }
-                        }}
-                      />
-                    </label>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setEditedSeedCsv(selectedSeedDetail.spec?.csv_content || "")}
-                      className="gap-1 text-xs"
-                    >
-                      <RotateCcw size={13} aria-hidden="true" />
-                      <span>Discard</span>
-                    </Button>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={handleSaveSeedCsv}
-                      disabled={isSavingSeedCsv || editedSeedCsv === selectedSeedDetail.spec?.csv_content}
-                      className="gap-1 text-xs"
-                    >
-                      <Save size={13} aria-hidden="true" />
-                      <span>{isSavingSeedCsv ? "Saving..." : "Save & Plan Apply"}</span>
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="rounded-lg border border-border bg-surface-light overflow-hidden">
-                  <LazyMonaco
-                    value={editedSeedCsv}
-                    onChange={(val) => setEditedSeedCsv(val || "")}
-                    language="plaintext"
-                    height="360px"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Tab 3: Downstream Models */}
-            {seedTab === "downstream" && (
-              <div className="rounded-xl border border-border bg-surface shadow-xs p-5 space-y-4">
-                <h3 className="text-sm font-semibold text-text-primary">
-                  Downstream Models Referencing <code className="font-mono text-primary">{`ref('${selectedSeedDetail.name}')`}</code>
-                </h3>
-                {seedDownstreamModels.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-text-secondary border border-dashed border-border rounded-lg">
-                    No downstream dbt models currently reference this seed.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-3">
-                    {seedDownstreamModels.map((m) => (
-                      <div
-                        key={m}
-                        className="flex items-center justify-between rounded-lg border border-border bg-surface-light p-3 hover:border-primary transition-colors"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Table2 size={16} className="text-primary" />
-                          <span className="font-mono text-sm font-medium text-text-primary">{m}</span>
-                        </div>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedKind("model");
-                            setSelectedId(m);
-                          }}
-                          className="text-xs"
-                        >
-                          View Model
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
         ) : selectedKind === "model" && selectedDetail ? (
           /* View B: Selected dbt Model Details */
           <div className="space-y-4">
@@ -1856,7 +1429,6 @@ function DbtPageContent() {
                   modelName={selectedDetail.name}
                   layer={selectedDetail.layer || "dwh"}
                   materialized={selectedDetail.spec?.materialized ?? "view"}
-                  onBuild={() => handleExecuteAction("build", selectedDetail.name, { mode: "only" })}
                 />
               </div>
             )}
@@ -1875,7 +1447,7 @@ function DbtPageContent() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    {editedSql !== (selectedDetail.spec?.sql || selectedDetail.spec?.raw_sql || "") && (
+                    {isSqlDirty && (
                       <span className="flex items-center gap-1 text-2xs font-semibold text-warning bg-warning/10 px-2 py-0.5 rounded border border-warning/30 animate-pulse">
                         <span className="size-1.5 rounded-full bg-warning" />
                         Unsaved changes
@@ -1885,8 +1457,8 @@ function DbtPageContent() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => setEditedSql(String(selectedDetail.spec?.sql || selectedDetail.spec?.raw_sql || ""))}
-                      disabled={isSavingSql || editedSql === (selectedDetail.spec?.sql || selectedDetail.spec?.raw_sql || "")}
+                      onClick={() => setEditedSql(savedSql)}
+                      disabled={isSavingSql || !isSqlDirty}
                       className="h-7 text-xs gap-1"
                     >
                       <RotateCcw size={12} />
@@ -1894,10 +1466,10 @@ function DbtPageContent() {
                     </Button>
 
                     <Button
-                      variant={editedSql !== (selectedDetail.spec?.sql || selectedDetail.spec?.raw_sql || "") ? "primary" : "secondary"}
+                      variant={isSqlDirty ? "primary" : "secondary"}
                       size="sm"
                       onClick={() => handleSaveSql(false)}
-                      disabled={isSavingSql || editedSql === (selectedDetail.spec?.sql || selectedDetail.spec?.raw_sql || "")}
+                      disabled={isSavingSql || !isSqlDirty}
                       className="h-7 text-xs gap-1 font-semibold"
                     >
                       <Save size={12} />
@@ -2025,11 +1597,15 @@ function DbtPageContent() {
                 modelName={selectedDetail.name}
                 targetTable={`${selectedDetail.layer || "dwh"}.${selectedDetail.name}`}
                 layer={selectedDetail.layer || "dwh"}
-                materialized={selectedDetail.spec?.materialized ?? "view"}
+                materialized={selectedDetail.spec?.materialized ?? (selectedDetail.layer === "staging" ? "view" : "table")}
                 runStatus={nodeStatuses[selectedDetail.name]}
                 runInfo={activeRunDetails[selectedDetail.name]}
                 onRefresh={handleRefresh}
                 onRunAction={(act) => handleExecuteAction(act, selectedDetail.name)}
+                onTerminalStateChange={(st) => {
+                  setNodeStatuses((prev) => ({ ...prev, [selectedDetail.name]: st }));
+                  setActiveRunTitle("");
+                }}
               />
             )}
           </div>
@@ -2062,27 +1638,10 @@ function DbtPageContent() {
             setEditingModel(null);
           }}
           initialData={editingModel}
+          existingModelNames={models.map((m) => m.name)}
           onSuccess={() => {
             setModalOpen(false);
             setEditingModel(null);
-            handleRefresh();
-          }}
-        />
-      )}
-
-      {/* Create / Edit Seed Modal */}
-      {seedModalOpen && (
-        <SeedFormModal
-          isOpen={seedModalOpen}
-          onClose={() => {
-            setSeedModalOpen(false);
-            setEditingSeed(null);
-          }}
-          initialData={editingSeed}
-          onSuccess={() => {
-            setSeedModalOpen(false);
-            setEditingSeed(null);
-            refetchSeeds();
             handleRefresh();
           }}
         />
@@ -2092,17 +1651,11 @@ function DbtPageContent() {
       {deleteConfirm && (
         <ConfirmDangerDialog
           isOpen={true}
-          title={`Delete ${deleteTargetKind === "seed" ? "Seed" : "Model"} "${deleteConfirm}"`}
-          description={`Are you sure you want to delete ${deleteTargetKind === "seed" ? "seed" : "model"} "${deleteConfirm}"? This will remove its definition YAML and data/SQL files.`}
+          title={`Delete Model "${deleteConfirm}"`}
+          description={`Are you sure you want to delete model "${deleteConfirm}"? This will remove its definition YAML and data/SQL files.`}
           expectedInput={deleteConfirm}
-          confirmLabel={isDeleting ? "Deleting..." : `Delete ${deleteTargetKind === "seed" ? "Seed" : "Model"}`}
-          onConfirm={() => {
-            if (deleteTargetKind === "seed") {
-              handleDeleteSeed(deleteConfirm);
-            } else {
-              handleDeleteModel(deleteConfirm);
-            }
-          }}
+          confirmLabel={isDeleting ? "Deleting..." : "Delete Model"}
+          onConfirm={() => handleDeleteModel(deleteConfirm)}
           onClose={() => setDeleteConfirm(null)}
         />
       )}

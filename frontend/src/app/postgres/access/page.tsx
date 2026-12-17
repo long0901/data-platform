@@ -23,6 +23,8 @@ import {
   Users,
 } from "lucide-react";
 import { useTreePanelCollapse } from "@/shared/lib/persistence";
+import { useResizableSidebar } from "@/shared/lib/useResizableSidebar";
+import { SidebarResizeHandle } from "@/components/layout/SidebarResizeHandle";
 import LineageGraph, { type LineageData, type LineageEdge, type LineageNode } from "@/components/LineageGraph";
 import { Button } from "@/components/ui/Button";
 import { DropdownMenu } from "@/components/ui/DropdownMenu";
@@ -61,6 +63,8 @@ function AccessStudioContent() {
   // Sidebar collapse persistence - exact same as dbt & pipelines
   const { isCollapsed: isSidebarCollapsed, toggleCollapse: toggleSidebarCollapse } =
     useTreePanelCollapse("dp_access_sidebar_collapsed");
+  const { width: sidebarWidth, isResizing: isResizingSidebar, handleStartResize, handleResetWidth } =
+    useResizableSidebar("dp_access_sidebar_width");
 
   // Dialog states
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -557,9 +561,10 @@ function AccessStudioContent() {
 
       {/* 1. LEFT TREE PANEL (Exact dbt & Pipelines standard) */}
       <aside
-        className={`w-tree-panel shrink-0 border-r border-border bg-surface flex-col h-full select-none ${
+        style={{ width: isSidebarCollapsed ? undefined : `${sidebarWidth}px` }}
+        className={`shrink-0 border-r border-border bg-surface flex-col h-full select-none relative ${
           isSidebarCollapsed ? "hidden" : "hidden md:flex"
-        }`}
+        } ${isResizingSidebar ? "transition-none" : "transition-width duration-75"}`}
       >
         <div className="flex flex-col gap-4 overflow-y-auto p-4 flex-1">
           {/* Search Box */}
@@ -778,6 +783,10 @@ function AccessStudioContent() {
             </button>
           </div>
         </div>
+        <SidebarResizeHandle
+          onMouseDown={handleStartResize}
+          onDoubleClick={handleResetWidth}
+        />
       </aside>
 
       {/* 2. RIGHT MAIN AREA: Lineage Graph + Detail Tabs (Exact dbt style) */}

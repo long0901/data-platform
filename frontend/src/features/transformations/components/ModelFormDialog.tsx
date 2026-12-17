@@ -3,8 +3,8 @@
 // dbt Model CRUD — form -> Plan diff review -> Apply (pattern PipelineFormModal).
 // Transform được chọn vào DAG qua tags + dbt_selector, nên form này là nơi gắn tag.
 
-import { useState } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Database, Plus, ShieldCheck, Trash2, Zap } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Database, Plus, ShieldCheck, Trash2, Zap } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
@@ -12,16 +12,15 @@ import { Input } from "@/components/ui/Input";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
 import { apiApply, apiUpsertModelPlan, type PlanResult, ApiError } from "@/lib/api";
+import {
+  validateModelForm,
+  type IndexFormItem,
+  type TestRuleItem,
+} from "../lib/modelValidation";
 
 export interface ModelDoc {
   name: string;
   spec: Record<string, unknown> | null;
-}
-
-interface IndexFormItem {
-  columns: string;
-  unique: boolean;
-  type: "btree" | "hash" | "gin" | "gist" | "brin";
 }
 
 interface ModelFormModalProps {
@@ -31,6 +30,8 @@ interface ModelFormModalProps {
   initialData?: ModelDoc | null;
   /** Bảng raw sẵn có (dest_table các dlt source) để hint cú pháp source() */
   rawTables?: string[];
+  /** Danh sách tên model đã tồn tại để chặn trùng khi tạo mới */
+  existingModelNames?: string[];
 }
 
 const LAYERS = ["staging", "dwh", "mart"] as const;
@@ -43,7 +44,7 @@ export function ModelFormModal(props: ModelFormModalProps) {
 }
 
 function ModelFormModalContent({
-  isOpen, onClose, onSuccess, initialData, rawTables = [],
+  isOpen, onClose, onSuccess, initialData, rawTables = [], existingModelNames = [],
 }: ModelFormModalProps) {
   const { showToast } = useToast();
   const isEdit = Boolean(initialData);
@@ -76,12 +77,6 @@ function ModelFormModalContent({
   );
 
   // Data Tests UI state
-  interface TestRuleItem {
-    column: string;
-    notNull: boolean;
-    unique: boolean;
-    acceptedValues: string;
-  }
   const [testRules, setTestRules] = useState<TestRuleItem[]>(() => {
     if (initialSpec.tests && typeof initialSpec.tests === "object") {
       const rules: TestRuleItem[] = [];
@@ -120,6 +115,7 @@ function ModelFormModalContent({
   const [planning, setPlanning] = useState(false);
   const [applying, setApplying] = useState(false);
   const [lockedReason, setLockedReason] = useState<string | null>(null);
+  const [attemptedSubmit, setAttemptedSubmit] = useState(false);
 
   const handleAddIndex = () => {
     setIndexes([...indexes, { columns: "", unique: false, type: "btree" }]);
@@ -147,15 +143,42 @@ function ModelFormModalContent({
 
   const isTableOrIncremental = layer === "dwh" || layer === "mart" || materialized === "table" || materialized === "incremental";
   const isIncremental = materialized === "incremental";
+  const trimmedName = name.trim();
+
+  const validation = useMemo(
+    () =>
+      validateModelForm({
+        isEdit,
+        name,
+        layer,
+        materialized,
+        uniqueKey,
+        incrementalStrategy,
+        rls,
+        sql,
+        indexes,
+        testRules,
+        existingModelNames,
+      }),
+    [isEdit, name, layer, materialized, uniqueKey, incrementalStrategy, rls, sql, indexes, testRules, existingModelNames],
+  );
+
+  // Only show "required" error for untouched empty Name/SQL after user submits,
+  // while showing format/duplicate/column-mismatch errors immediately as they type.
+  const visibleNameError =
+    validation.nameError && (trimmedName.length > 0 || attemptedSubmit) ? validation.nameError : undefined;
+  const visibleSqlError =
+    validation.sqlError && (sql.trim().length > 0 || attemptedSubmit) ? validation.sqlError : undefined;
+  const visibleUniqueKeyError =
+    validation.uniqueKeyError && (uniqueKey.trim().length > 0 || attemptedSubmit)
+      ? validation.uniqueKeyError
+      : undefined;
 
   const handlePlan = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) {
-      showToast("Model name is required", "error");
-      return;
-    }
-    if (!sql.trim()) {
-      showToast("SQL is required", "error");
+    setAttemptedSubmit(true);
+    if (validation.hasErrors) {
+      showToast(validation.firstError ?? "Please fix validation errors before previewing changes.", "error");
       return;
     }
     const spec: Record<string, unknown> = { layer, sql };
@@ -163,13 +186,16 @@ function ModelFormModalContent({
     if (tags.length) spec.tags = tags;
     if (materialized) spec.materialized = materialized;
     if (isIncremental) {
-      if (uniqueKey.trim()) spec.unique_key = uniqueKey.trim();
+      if (uniqueKey.trim()) {
+        const ukCols = uniqueKey.split(",").map((c) => c.trim()).filter(Boolean);
+        spec.unique_key = ukCols.length > 1 ? ukCols : ukCols[0];
+      }
       if (incrementalStrategy) spec.incremental_strategy = incrementalStrategy;
       if (onSchemaChange) spec.on_schema_change = onSchemaChange;
     }
-    if (rls && layer !== "staging") spec.rls = true;
+    if (isTableOrIncremental && rls && layer !== "staging") spec.rls = true;
 
-    if (indexes.length > 0) {
+    if (isTableOrIncremental && indexes.length > 0) {
       const formattedIndexes = indexes
         .map((idx) => ({
           columns: idx.columns.split(",").map((c) => c.trim()).filter(Boolean),
@@ -254,7 +280,11 @@ function ModelFormModalContent({
       {step === "form" && (
         <form onSubmit={handlePlan} className="space-y-4">
           <div className="grid grid-cols-3 gap-4">
-            <FormField label="Model Name" required>
+            <FormField
+              label="Model Name"
+              required
+              error={visibleNameError}
+            >
               <Input
                 id="model-name-input"
                 value={name}
@@ -299,12 +329,16 @@ function ModelFormModalContent({
                 <span>Incremental Strategy Settings (dbt Core Native)</span>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <FormField label="Unique Key" required>
+                <FormField
+                  label="Unique Key"
+                  required={incrementalStrategy !== "append"}
+                  error={visibleUniqueKeyError}
+                >
                   <Input
                     value={uniqueKey}
                     onChange={(e) => setUniqueKey(e.target.value)}
                     placeholder="e.g. order_id"
-                    className="font-mono text-xs"
+                    className={`font-mono text-xs ${visibleUniqueKeyError ? "border-danger focus:ring-danger" : ""}`}
                   />
                 </FormField>
                 <FormField label="Incremental Strategy">
@@ -362,52 +396,67 @@ function ModelFormModalContent({
               </p>
             ) : (
               <div className="space-y-2">
-                {testRules.map((rule, i) => (
-                  <div key={i} className="flex flex-wrap items-center gap-2 rounded-md border border-border/80 bg-surface p-2">
-                    <div className="w-36">
-                      <Input
-                        value={rule.column}
-                        onChange={(e) => handleUpdateTestRule(i, { column: e.target.value })}
-                        placeholder="Column name (e.g. id)"
-                        className="font-mono text-xs h-7"
-                      />
+                {testRules.map((rule, i) => {
+                  const rowErr = validation.testRuleErrors[i];
+                  return (
+                    <div key={i} className="space-y-1">
+                      <div
+                        className={`flex flex-wrap items-center gap-2 rounded-md border bg-surface p-2 ${
+                          rowErr ? "border-danger/70" : "border-border/80"
+                        }`}
+                      >
+                        <div className="w-36">
+                          <Input
+                            value={rule.column}
+                            onChange={(e) => handleUpdateTestRule(i, { column: e.target.value })}
+                            placeholder="Column name (e.g. id)"
+                            className={`font-mono text-xs h-7 ${rowErr ? "border-danger focus:ring-danger" : ""}`}
+                          />
+                        </div>
+                        <label className="flex items-center gap-1 text-xs text-text-secondary cursor-pointer whitespace-nowrap px-1">
+                          <input
+                            type="checkbox"
+                            checked={rule.notNull}
+                            onChange={(e) => handleUpdateTestRule(i, { notNull: e.target.checked })}
+                            className="rounded border-border text-primary focus:ring-primary size-3.5"
+                          />
+                          <span>Not Null</span>
+                        </label>
+                        <label className="flex items-center gap-1 text-xs text-text-secondary cursor-pointer whitespace-nowrap px-1">
+                          <input
+                            type="checkbox"
+                            checked={rule.unique}
+                            onChange={(e) => handleUpdateTestRule(i, { unique: e.target.checked })}
+                            className="rounded border-border text-primary focus:ring-primary size-3.5"
+                          />
+                          <span>Unique</span>
+                        </label>
+                        <div className="flex-1 min-w-36">
+                          <Input
+                            value={rule.acceptedValues}
+                            onChange={(e) => handleUpdateTestRule(i, { acceptedValues: e.target.value })}
+                            placeholder="accepted_values (e.g. completed, pending)"
+                            className="font-mono text-xs h-7"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveTestRule(i)}
+                          className="text-text-secondary hover:text-danger p-1 transition-colors"
+                          title="Remove test rule"
+                        >
+                          <Trash2 className="size-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                      {rowErr && (
+                        <p className="flex items-center gap-1 text-2xs text-danger pl-1" role="alert">
+                          <AlertCircle className="size-3 shrink-0" aria-hidden="true" />
+                          <span>{rowErr}</span>
+                        </p>
+                      )}
                     </div>
-                    <label className="flex items-center gap-1 text-xs text-text-secondary cursor-pointer whitespace-nowrap px-1">
-                      <input
-                        type="checkbox"
-                        checked={rule.notNull}
-                        onChange={(e) => handleUpdateTestRule(i, { notNull: e.target.checked })}
-                        className="rounded border-border text-primary focus:ring-primary size-3.5"
-                      />
-                      <span>Not Null</span>
-                    </label>
-                    <label className="flex items-center gap-1 text-xs text-text-secondary cursor-pointer whitespace-nowrap px-1">
-                      <input
-                        type="checkbox"
-                        checked={rule.unique}
-                        onChange={(e) => handleUpdateTestRule(i, { unique: e.target.checked })}
-                        className="rounded border-border text-primary focus:ring-primary size-3.5"
-                      />
-                      <span>Unique</span>
-                    </label>
-                    <div className="flex-1 min-w-36">
-                      <Input
-                        value={rule.acceptedValues}
-                        onChange={(e) => handleUpdateTestRule(i, { acceptedValues: e.target.value })}
-                        placeholder="accepted_values (e.g. completed, pending)"
-                        className="font-mono text-xs h-7"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveTestRule(i)}
-                      className="text-text-secondary hover:text-danger p-1 transition-colors"
-                      title="Remove test rule"
-                    >
-                      <Trash2 className="size-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -437,51 +486,66 @@ function ModelFormModalContent({
                 </p>
               ) : (
                 <div className="space-y-2">
-                  {indexes.map((idx, i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      <div className="flex-1">
-                        <Input
-                          value={idx.columns}
-                          onChange={(e) => handleUpdateIndex(i, { columns: e.target.value })}
-                          placeholder="Columns (e.g. customer_id, updated_at)"
-                          className="font-mono text-xs h-8"
-                        />
+                  {indexes.map((idx, i) => {
+                    const rowErr = validation.indexErrors[i];
+                    return (
+                      <div key={i} className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1">
+                            <Input
+                              value={idx.columns}
+                              onChange={(e) => handleUpdateIndex(i, { columns: e.target.value })}
+                              placeholder="Columns (e.g. customer_id, updated_at)"
+                              className={`font-mono text-xs h-8 ${rowErr ? "border-danger focus:ring-danger" : ""}`}
+                            />
+                          </div>
+                          <select
+                            className="h-8 rounded-md border border-border bg-surface px-2 text-xs text-text-primary font-mono"
+                            value={idx.type}
+                            onChange={(e) => handleUpdateIndex(i, { type: e.target.value as IndexFormItem["type"] })}
+                          >
+                            {INDEX_TYPES.map((t) => (
+                              <option key={t} value={t}>{t}</option>
+                            ))}
+                          </select>
+                          <label className="flex items-center gap-1.5 text-xs text-text-secondary cursor-pointer whitespace-nowrap px-1">
+                            <input
+                              type="checkbox"
+                              checked={idx.unique}
+                              onChange={(e) => handleUpdateIndex(i, { unique: e.target.checked })}
+                              className="rounded border-border text-primary focus:ring-primary size-3.5"
+                            />
+                            <span>Unique</span>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveIndex(i)}
+                            className="text-text-secondary hover:text-danger p-1 transition-colors"
+                            title="Remove index"
+                          >
+                            <Trash2 className="size-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                        {rowErr && (
+                          <p className="flex items-center gap-1 text-2xs text-danger pl-1" role="alert">
+                            <AlertCircle className="size-3 shrink-0" aria-hidden="true" />
+                            <span>{rowErr}</span>
+                          </p>
+                        )}
                       </div>
-                      <select
-                        className="h-8 rounded-md border border-border bg-surface px-2 text-xs text-text-primary font-mono"
-                        value={idx.type}
-                        onChange={(e) => handleUpdateIndex(i, { type: e.target.value as IndexFormItem["type"] })}
-                      >
-                        {INDEX_TYPES.map((t) => (
-                          <option key={t} value={t}>{t}</option>
-                        ))}
-                      </select>
-                      <label className="flex items-center gap-1.5 text-xs text-text-secondary cursor-pointer whitespace-nowrap px-1">
-                        <input
-                          type="checkbox"
-                          checked={idx.unique}
-                          onChange={(e) => handleUpdateIndex(i, { unique: e.target.checked })}
-                          className="rounded border-border text-primary focus:ring-primary size-3.5"
-                        />
-                        <span>Unique</span>
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveIndex(i)}
-                        className="text-text-secondary hover:text-danger p-1 transition-colors"
-                        title="Remove index"
-                      >
-                        <Trash2 className="size-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
           )}
 
-          {isTableOrIncremental && (
-            <div className="rounded-lg border border-border bg-surface-light p-3.5 space-y-2">
+          {isTableOrIncremental && layer !== "staging" && (
+            <div
+              className={`rounded-lg border bg-surface-light p-3.5 space-y-2 ${
+                validation.rlsError ? "border-danger/70" : "border-border"
+              }`}
+            >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
                   <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />
@@ -501,6 +565,12 @@ function ModelFormModalContent({
               <p className="text-2xs text-text-secondary">
                 Isolates data per legal entity for BI viewers (<code className="font-mono">bi_user</code>) based on <code className="font-mono">dwh.dim_user_entity_access</code>. Model query must output an <code className="font-mono">entity_code</code> column.
               </p>
+              {validation.rlsError && (
+                <p className="flex items-center gap-1 text-2xs text-danger" role="alert">
+                  <AlertCircle className="size-3 shrink-0" aria-hidden="true" />
+                  <span>{validation.rlsError}</span>
+                </p>
+              )}
             </div>
           )}
 
@@ -558,14 +628,18 @@ function ModelFormModalContent({
             </div>
           </div>
 
-          <FormField label="SQL" required>
+          <FormField label="SQL" required error={visibleSqlError}>
             <textarea
               value={sql}
               onChange={(e) => setSql(e.target.value)}
               rows={8}
               spellCheck={false}
               placeholder={"select\n    order_id,\n    amount,\n    updated_at\nfrom {{ source('raw', 'your_raw_table') }}"}
-              className="w-full rounded-md border border-border bg-surface p-3 font-mono text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
+              className={`w-full rounded-md border bg-surface p-3 font-mono text-xs text-text-primary focus:outline-none focus:ring-2 ${
+                visibleSqlError
+                  ? "border-danger focus:ring-danger"
+                  : "border-border focus:ring-primary"
+              }`}
             />
           </FormField>
           <p className="text-2xs text-text-secondary">
@@ -580,7 +654,7 @@ function ModelFormModalContent({
             <Button variant="ghost" type="button" onClick={onClose} disabled={planning}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit" disabled={planning} className="gap-1.5">
+            <Button variant="primary" type="submit" disabled={planning || validation.hasErrors} className="gap-1.5">
               <Database className="size-3.5" aria-hidden="true" />
               <span>{planning ? "Planning..." : "Preview Changes (Plan)"}</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />

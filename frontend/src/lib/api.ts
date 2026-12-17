@@ -103,8 +103,72 @@ export const apiGetDagRunTasks = (dagId: string, runId: string) =>
     `/api/dags/${encodeURIComponent(dagId)}/runs/${encodeURIComponent(runId)}/tasks`
   );
 
+export interface ConnectionItem {
+  name: string;
+  db_type: "postgres" | "mysql" | "mssql" | "env" | string;
+  host: string;
+  port: number;
+  database: string;
+  username: string;
+  ssl?: boolean;
+  has_password: boolean;
+  managed: boolean;
+  source_count: number;
+  updated_at?: string | null;
+}
+
+export interface ConnectionCreatePayload {
+  name: string;
+  db_type: "postgres" | "mysql" | "mssql";
+  host: string;
+  port: number;
+  database: string;
+  username: string;
+  password: string;
+  ssl?: boolean;
+}
+
+export interface ConnectionUpdatePayload {
+  db_type: "postgres" | "mysql" | "mssql";
+  host: string;
+  port: number;
+  database: string;
+  username: string;
+  password?: string;
+  ssl?: boolean;
+}
+
+export interface ConnectionTestPayload {
+  db_type: "postgres" | "mysql" | "mssql";
+  host: string;
+  port: number;
+  database: string;
+  username: string;
+  password?: string;
+  ssl?: boolean;
+  existing_name?: string;
+}
+
+export interface ConnectionTestResult {
+  ok: boolean;
+  latency_ms: number;
+  message: string;
+}
+
 export const apiListConnections = () =>
-  apiGet<{ connections: string[] }>("/api/connections");
+  apiGet<{ connections: string[]; items?: ConnectionItem[] }>("/api/connections");
+
+export const apiCreateConnection = (payload: ConnectionCreatePayload) =>
+  apiPost<ConnectionItem>("/api/connections", payload);
+
+export const apiUpdateConnection = (name: string, payload: ConnectionUpdatePayload) =>
+  apiPut<ConnectionItem>(`/api/connections/${encodeURIComponent(name)}`, payload);
+
+export const apiDeleteConnection = (name: string) =>
+  apiDelete<{ deleted: string }>(`/api/connections/${encodeURIComponent(name)}`);
+
+export const apiTestConnection = (payload: ConnectionTestPayload) =>
+  apiPost<ConnectionTestResult>("/api/connections/test", payload);
 
 export interface LandingFileInfo {
   filename: string;
@@ -464,73 +528,6 @@ export interface ModelExecutionMeta {
 
 export const apiGetModelExecutionMeta = (name: string, signal?: AbortSignal) =>
   apiGet<ModelExecutionMeta>(`/api/workspace/models/${encodeURIComponent(name)}/execution-meta`, signal);
-
-export interface SeedSummaryItem {
-  name: string;
-  schema: string;
-  path: string;
-  row_count: number;
-  columns: string[];
-  has_csv: boolean;
-}
-
-export interface SeedDetailItem {
-  name: string;
-  schema: string;
-  path: string;
-  spec: {
-    schema_name?: string;
-    csv_content?: string;
-    csv_file?: string;
-    columns?: Record<string, any>;
-    tests?: Record<string, any>;
-    [key: string]: unknown;
-  };
-}
-
-export const apiGetSeeds = () =>
-  apiGet<{ seeds: SeedSummaryItem[] }>("/api/workspace/seeds");
-
-export const apiGetSeedDetail = (name: string, signal?: AbortSignal) =>
-  apiGet<SeedDetailItem>(`/api/workspace/seeds/${encodeURIComponent(name)}`, signal);
-
-export const apiGetSeedPreviewData = (name: string, limit = 50) =>
-  apiGet<{
-    columns: string[];
-    rows: Record<string, any>[];
-    total_rows: number;
-    schema: string;
-    table: string;
-    has_data?: boolean;
-    is_raw_csv_preview?: boolean;
-  }>(`/api/workspace/seeds/${encodeURIComponent(name)}/preview-data?limit=${limit}`);
-
-export async function apiUpsertSeedPlan(payload: {
-  name: string;
-  spec: Record<string, unknown>;
-}) {
-  return handle<PlanResult>(
-    await fetch("/api/workspace/seeds", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    })
-  );
-}
-
-export async function apiDeleteSeedPlan(name: string) {
-  return handle<PlanResult>(
-    await fetch(`/api/workspace/seeds/${encodeURIComponent(name)}`, {
-      method: "DELETE",
-    })
-  );
-}
-
-export const apiRunSeed = (name: string) =>
-  apiPost<AdhocRunResponse & { action: string; select: string }>(
-    `/api/seeds/${encodeURIComponent(name)}/run`,
-    {}
-  );
 
 export interface DbtNodeResult {
   node: string;
