@@ -11,14 +11,14 @@ import {
 } from "lucide-react";
 import { useTreePanelCollapse } from "@/shared/lib/persistence";
 import { Button } from "@/components/ui/Button";
-import { IngestionSidebar, type ConnectionGroup } from "@/components/dlt/IngestionSidebar";
-import { IngestionHeader } from "@/components/dlt/IngestionHeader";
-import { IngestionTabs, type IngestionTabKey } from "@/components/dlt/IngestionTabs";
+import { IngestionSidebar, type ConnectionGroup } from "@/features/ingestion/components/IngestionSidebar";
+import { IngestionHeader } from "@/features/ingestion/components/IngestionHeader";
+import { IngestionTabs, type IngestionTabKey } from "@/features/ingestion/components/IngestionTabs";
 import LineageGraph, { type LineageData } from "@/components/LineageGraph";
-import { SourceFormModal } from "@/components/ui/SourceFormModal";
-import { SourceRunConfirmModal } from "@/components/ui/SourceRunConfirmModal";
-import { ConfirmDangerDialog } from "@/components/ui/ConfirmDangerDialog";
-import { useToast } from "@/components/ui/Toast";
+import { SourceFormModal } from "@/features/ingestion/components/SourceFormDialog";
+import { SourceRunConfirmModal } from "@/features/ingestion/components/SourceRunConfirmDialog";
+import { ConfirmDangerDialog } from "@/components/ui/overlays/ConfirmDangerDialog";
+import { useToast } from "@/components/ui/overlays/Toast";
 import {
   onSpotlightSource,
   onPrefillSourceForm,

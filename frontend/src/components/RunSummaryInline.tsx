@@ -6,7 +6,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { apiRunLogs } from "@/lib/api";
 import { stripAnsi } from "@/lib/ansi";
 import { runtimeConfig } from "@/shared/config/runtime";
-import { LogDiagnosticianBox } from "@/components/dlt/LogDiagnosticianBox";
+import { LogDiagnosticianBox } from "@/components/ai/LogDiagnosticianBox";
 
 export interface RunSummaryInlineProps {
   dagId: string;

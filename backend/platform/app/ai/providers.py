@@ -214,7 +214,7 @@ def get_ai_provider() -> BaseLLMProvider:
     """Factory creating the configured AI provider based on workspace config or environment variables."""
     # 1. Check persistent workspace model config first
     try:
-        from app.store import workspace_dir
+        from app.services.store import workspace_dir
 
         config_path = workspace_dir() / "ai_model_config.json"
         if config_path.exists():

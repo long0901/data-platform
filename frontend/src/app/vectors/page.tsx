@@ -26,9 +26,9 @@ import { MasterTreeSidebar } from "@/components/layout/MasterTreeSidebar";
 import { ResourceDetailHeader } from "@/components/layout/ResourceDetailHeader";
 import { ResourceTabs, TabItem } from "@/components/layout/ResourceTabs";
 import { Button } from "@/components/ui/Button";
-import { DropdownMenu } from "@/components/ui/DropdownMenu";
-import { Modal } from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/Toast";
+import { DropdownMenu } from "@/components/ui/overlays/DropdownMenu";
+import { Modal } from "@/components/ui/overlays/Modal";
+import { useToast } from "@/components/ui/overlays/Toast";
 import {
   VectorSearchResultItem,
   apiSearchVectorRelation,

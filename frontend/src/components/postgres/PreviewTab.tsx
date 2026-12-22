@@ -2,9 +2,9 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { ConfirmDangerDialog } from "@/components/ui/ConfirmDangerDialog";
-import { useToast } from "@/components/ui/Toast";
-import { DataTablePreview } from "@/components/ui/DataTablePreview";
+import { ConfirmDangerDialog } from "@/components/ui/overlays/ConfirmDangerDialog";
+import { useToast } from "@/components/ui/overlays/Toast";
+import { DataTablePreview } from "@/components/ui/data/DataTablePreview";
 import { VectorCell } from "@/components/postgres/VectorCell";
 import {
   pgPreview,

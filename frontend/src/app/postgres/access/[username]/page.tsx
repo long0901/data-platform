@@ -20,7 +20,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { ConfirmDangerDialog } from "@/components/ui/ConfirmDangerDialog";
+import { ConfirmDangerDialog } from "@/components/ui/overlays/ConfirmDangerDialog";
 import {
   fetchUserProfile,
   toggleUserLayerPrivilege,

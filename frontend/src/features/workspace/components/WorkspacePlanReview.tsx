@@ -2,7 +2,7 @@
 
 import { AlertTriangle, CheckCircle2, FileCode } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Table, TableCell, TableHeadCell, TableHeader, TableRow } from "@/components/ui/Table";
+import { Table, TableCell, TableHeadCell, TableHeader, TableRow } from "@/components/ui/data/Table";
 import type { PlanResult } from "@/lib/api";
 
 const ACTION_STYLE: Record<string, string> = {

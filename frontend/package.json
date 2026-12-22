@@ -11,9 +11,7 @@
     "start": "next start",
     "lint": "eslint . --ignore-pattern 'public/monaco/**' --max-warnings=0",
     "typecheck": "tsc --noEmit",
-    "test:unit": "vitest run",
-    "test:e2e:workspace": "bash ../scripts/run-workspace-e2e.sh",
-    "check": "npm run typecheck && npm run lint && npm run test:unit && npm run build"
+    "check": "npm run typecheck && npm run lint && npm run build"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.1",

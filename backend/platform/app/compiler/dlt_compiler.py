@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from app.bundle.schema import SourceSpec
 from app.bundle.validator import require_valid_name
-from app.connections import env_var_for
+from app.services.connections import env_var_for
 
 
 def _format_pk(pk: str | list[str] | None) -> str:

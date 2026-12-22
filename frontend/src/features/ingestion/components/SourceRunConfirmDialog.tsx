@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Play, Database, Layers, ArrowRight, CheckCircle2, AlertCircle, Info } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "@/components/ui/overlays/Modal";
 import { Button } from "@/components/ui/Button";
 export interface SourceInfoForConfirm {
   name: string;

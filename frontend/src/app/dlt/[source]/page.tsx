@@ -45,18 +45,18 @@ import {
 import { pgPreview, type PgPreview } from "@/lib/pgApi";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { StatCard } from "@/components/ui/StatCard";
-import { SectionTableCard } from "@/components/ui/SectionTableCard";
+import { SectionTableCard } from "@/components/ui/data/SectionTableCard";
 import { StatusBadge, type BadgeStatus } from "@/components/ui/StatusBadge";
 import { Tabs } from "@/components/ui/Tabs";
-import { SourceFormModal } from "@/components/ui/SourceFormModal";
-import { ConfirmDangerDialog } from "@/components/ui/ConfirmDangerDialog";
+import { SourceFormModal } from "@/features/ingestion/components/SourceFormDialog";
+import { ConfirmDangerDialog } from "@/components/ui/overlays/ConfirmDangerDialog";
 import { Button } from "@/components/ui/Button";
-import { DropdownMenu } from "@/components/ui/DropdownMenu";
-import { useToast } from "@/components/ui/Toast";
-import { DataTablePreview } from "@/components/ui/DataTablePreview";
-import { GenericDataTable, type ColumnDef } from "@/components/ui/GenericDataTable";
-import { LoadPackageDetailModal, type LoadPackageItem } from "@/components/ui/LoadPackageDetailModal";
-import { SourceRunConfirmModal } from "@/components/ui/SourceRunConfirmModal";
+import { DropdownMenu } from "@/components/ui/overlays/DropdownMenu";
+import { useToast } from "@/components/ui/overlays/Toast";
+import { DataTablePreview } from "@/components/ui/data/DataTablePreview";
+import { GenericDataTable, type ColumnDef } from "@/components/ui/data/GenericDataTable";
+import { LoadPackageDetailModal, type LoadPackageItem } from "@/components/ui/overlays/LoadPackageDetailModal";
+import { SourceRunConfirmModal } from "@/features/ingestion/components/SourceRunConfirmDialog";
 
 function getTaskStatusBadge(state: string): { status: BadgeStatus; label: string } {
   switch (state) {

@@ -1,5 +1,0 @@
-kind: system
-version: 1
-metadata:
-  name: demo_customer_sales_system
-spec: {}

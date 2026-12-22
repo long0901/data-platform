@@ -4,7 +4,7 @@ import React, { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { DataTablePreview } from "@/components/ui/DataTablePreview";
+import { DataTablePreview } from "@/components/ui/data/DataTablePreview";
 import { apiGetModelPreviewData } from "@/lib/api";
 
 export interface DbtDataPreviewGridProps {

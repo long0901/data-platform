@@ -6,7 +6,7 @@ import { LazyMonaco } from "@/components/LazyMonaco";
 import { VectorProfile } from "@/lib/api";
 import { PgVectorRelation } from "@/lib/pgApi";
 import { Button } from "@/components/ui/Button";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/overlays/Toast";
 
 export function VectorYamlTab({
   activeRelation,

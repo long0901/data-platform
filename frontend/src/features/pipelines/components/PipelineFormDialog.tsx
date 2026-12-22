@@ -11,10 +11,10 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Layers, Sparkles, AlertCircle, Net
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "@/components/ui/overlays/Modal";
 import { SelectWithCustom } from "@/components/ui/SelectWithCustom";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/overlays/Toast";
 import LineageGraph, { type LineageData } from "@/components/LineageGraph";
 import { apiApply, apiGet, apiUpsertDagPlan, type PlanResult, ApiError } from "@/lib/api";
 

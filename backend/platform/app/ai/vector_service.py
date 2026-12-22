@@ -16,7 +16,7 @@ from psycopg2 import sql
 from psycopg2.extras import RealDictCursor
 
 from app.ai.providers import BaseLLMProvider, get_ai_provider
-from app.catalog import _list_columns
+from app.services.catalog import _list_columns
 
 logger = logging.getLogger(__name__)
 

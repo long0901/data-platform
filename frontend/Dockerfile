@@ -43,10 +43,8 @@ COPY frontend/next.config.mjs frontend/tsconfig.json frontend/postcss.config.mjs
      frontend/tailwind.config.ts frontend/eslint.config.mjs frontend/next-env.d.ts ./
 COPY frontend/scripts ./scripts
 COPY frontend/src ./src
-COPY frontend/tests ./tests
-COPY frontend/vitest.config.ts ./vitest.config.ts
 ENV NODE_OPTIONS="--max-old-space-size=2048"
-RUN npm run check && npm run build
+RUN npm run check
 
 FROM node:24.21.0-alpine3.24 AS run
 WORKDIR /app

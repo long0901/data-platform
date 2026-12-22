@@ -12,7 +12,7 @@ from typing import Any
 
 import yaml
 
-from app import store
+from app.services import store
 from app.bundle.yaml_util import safe_dump_yaml
 
 SAFE_NAME_RE = re.compile(r"^[a-z0-9_]+$")

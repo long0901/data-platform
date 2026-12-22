@@ -3,11 +3,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { Key, Plus, Pencil, Trash2, Layers, Sparkles, ExternalLink, MessageSquare, CheckCircle2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "@/components/ui/overlays/Modal";
 import { FormField } from "@/components/ui/FormField";
-import { ConfirmDangerDialog } from "@/components/ui/ConfirmDangerDialog";
-import { GenericDataTable, ColumnDef } from "@/components/ui/GenericDataTable";
-import { useToast } from "@/components/ui/Toast";
+import { ConfirmDangerDialog } from "@/components/ui/overlays/ConfirmDangerDialog";
+import { GenericDataTable, ColumnDef } from "@/components/ui/data/GenericDataTable";
+import { useToast } from "@/components/ui/overlays/Toast";
 import { PgTypeIcon } from "./pgTypeIcon";
 import { pgColumns, pgIndexes, pgOverview, pgUpdateTableDescription, pgDropIndex, shortPgType, PgColumn, describePgError } from "@/lib/pgApi";
 import {
@@ -15,10 +15,10 @@ import {
   apiGetVectorProfileStatus,
   apiTriggerVectorProfileSync,
 } from "@/lib/api";
-import { AddColumnDialog } from "./AddColumnDialog";
-import { EditColumnDialog } from "./EditColumnDialog";
-import { DropColumnDialog } from "./DropColumnDialog";
-import { AddIndexDialog } from "./AddIndexDialog";
+import { AddColumnDialog } from "./dialogs/AddColumnDialog";
+import { EditColumnDialog } from "./dialogs/EditColumnDialog";
+import { DropColumnDialog } from "./dialogs/DropColumnDialog";
+import { AddIndexDialog } from "./dialogs/AddIndexDialog";
 import { EnableVectorSearchModal } from "@/components/vectors/EnableVectorSearchModal";
 
 export function SchemaTab({

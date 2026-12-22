@@ -5,7 +5,7 @@ import { ExternalLink, Layers, RefreshCw, Terminal, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import RunTerminal from "@/components/RunTerminal";
-import { GenericDataTable, type ColumnDef } from "@/components/ui/GenericDataTable";
+import { GenericDataTable, type ColumnDef } from "@/components/ui/data/GenericDataTable";
 import { apiGetDagRunTasks, apiGetDbtResults, type DbtNodeResult } from "@/lib/api";
 import { runtimeConfig } from "@/shared/config/runtime";
 

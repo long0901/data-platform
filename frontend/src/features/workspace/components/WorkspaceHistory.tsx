@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Table, TableCell, TableHeadCell, TableHeader, TableRow } from "@/components/ui/Table";
+import { Table, TableCell, TableHeadCell, TableHeader, TableRow } from "@/components/ui/data/Table";
 import { formatDateTime } from "@/lib/format";
 import type { WorkspaceHistoryItem } from "../model/workspaceTypes";
 

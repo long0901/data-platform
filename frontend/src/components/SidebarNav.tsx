@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useSidebar } from "@/lib/context/SidebarContext";
 import { useTheme } from "@/lib/context/ThemeContext";
-import { Tooltip } from "@/components/ui/Tooltip";
+import { Tooltip } from "@/components/ui/overlays/Tooltip";
 
 const NAV_SECTIONS = [
   {

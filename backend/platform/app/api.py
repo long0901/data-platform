@@ -22,8 +22,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from app import store
-from app.apply_engine import _run_dbt_parse, apply_plan, rollback
+from app.services import store
+from app.services.apply_engine import _run_dbt_parse, apply_plan, rollback
 from app.bundle.dag_edit import delete_dag_from_bundle, upsert_dag_in_bundle
 from app.bundle.diff import plan_diff, runtime_file_diff
 from app.bundle.model_edit import delete_model_from_bundle, upsert_model_in_bundle
@@ -38,7 +38,7 @@ from app.bundle.zipper import unzip_entries, zip_entries
 from app.compiler import compile_workspace
 from app.compiler.dbt_manifest_lineage import find_downstream_models_from_lineage
 from app.config import get_settings
-from app.connections import (
+from app.services.connections import (
     create_connection,
     delete_connection,
     list_connection_names,
@@ -46,9 +46,9 @@ from app.connections import (
     test_connection,
     update_connection,
 )
-from app.ingestion_activity import build_ingestion_activity, get_execution_policy
-from app.ingestion_status import get_ingestion_runtime_status, get_source_detail
-from app.landing import (
+from app.services.ingestion_activity import build_ingestion_activity, get_execution_policy
+from app.services.ingestion_status import get_ingestion_runtime_status, get_source_detail
+from app.services.landing import (
     delete_landing_file,
     get_safe_landing_file,
     inspect_file_content,
@@ -57,7 +57,7 @@ from app.landing import (
     record_file_import_log,
     save_landing_file,
 )
-from app.plan_store import save_plan
+from app.services.plan_store import save_plan
 
 logger = logging.getLogger(__name__)
 
@@ -164,146 +164,6 @@ def history():
         annotated.append(item)
     return {"items": annotated}
 
-
-class ConnectionCreateBody(BaseModel):
-    name: str
-    db_type: str
-    host: str
-    port: int
-    database: str
-    username: str
-    password: str
-    ssl: bool = False
-
-
-class ConnectionUpdateBody(BaseModel):
-    db_type: str
-    host: str
-    port: int
-    database: str
-    username: str
-    password: str | None = None
-    ssl: bool = False
-
-
-class ConnectionTestBody(BaseModel):
-    db_type: str
-    host: str
-    port: int
-    database: str
-    username: str
-    password: str | None = None
-    ssl: bool = False
-    existing_name: str | None = None
-
-
-def _count_sources_by_connection() -> dict[str, int]:
-    counts: dict[str, int] = {}
-    for doc in store.get_workspace_docs():
-        if doc.kind != "dlt_source":
-            continue
-        spec = doc.spec if isinstance(doc.spec, dict) else {}
-        conn = spec.get("connection")
-        if isinstance(conn, str) and conn.strip():
-            key = conn.strip().lower()
-            counts[key] = counts.get(key, 0) + 1
-        entities = spec.get("entities")
-        if isinstance(entities, list):
-            for ent in entities:
-                if isinstance(ent, dict) and isinstance(ent.get("connection"), str):
-                    ekey = ent["connection"].strip().lower()
-                    counts[ekey] = counts.get(ekey, 0) + 1
-    return counts
-
-
-@router.get("/connections")
-def connections():
-    counts = _count_sources_by_connection()
-    return {
-        "connections": list_connection_names(),
-        "items": list_connections(source_counts=counts),
-    }
-
-
-@router.post("/connections", status_code=201)
-def api_create_connection(body: ConnectionCreateBody):
-    try:
-        item = create_connection(
-            name=body.name,
-            db_type=body.db_type,
-            host=body.host,
-            port=body.port,
-            database=body.database,
-            username=body.username,
-            password=body.password,
-            ssl=body.ssl,
-        )
-        return item
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-
-
-@router.put("/connections/{name}")
-def api_update_connection(name: str, body: ConnectionUpdateBody):
-    try:
-        item = update_connection(
-            name,
-            db_type=body.db_type,
-            host=body.host,
-            port=body.port,
-            database=body.database,
-            username=body.username,
-            password=body.password,
-            ssl=body.ssl,
-        )
-        return item
-    except KeyError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from None
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-
-
-@router.delete("/connections/{name}")
-def api_delete_connection(name: str):
-    clean = name.strip().lower()
-    referencing: list[str] = []
-    for doc in store.get_workspace_docs():
-        if doc.kind != "dlt_source":
-            continue
-        spec = doc.spec if isinstance(doc.spec, dict) else {}
-        if str(spec.get("connection") or "").strip().lower() == clean:
-            referencing.append(doc.metadata.name)
-            continue
-        entities = spec.get("entities")
-        if isinstance(entities, list) and any(
-            isinstance(ent, dict) and str(ent.get("connection") or "").strip().lower() == clean
-            for ent in entities
-        ):
-            referencing.append(doc.metadata.name)
-    if referencing:
-        raise HTTPException(
-            status_code=409,
-            detail=f"Cannot delete connection '{clean}' because it is still referenced by source(s): {', '.join(sorted(referencing))}. Delete or update those sources first.",
-        )
-    try:
-        delete_connection(clean)
-        return {"deleted": clean}
-    except KeyError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from None
-
-
-@router.post("/connections/test")
-def api_test_connection(body: ConnectionTestBody):
-    return test_connection(
-        db_type=body.db_type,
-        host=body.host,
-        port=body.port,
-        database=body.database,
-        username=body.username,
-        password=body.password,
-        ssl=body.ssl,
-        existing_name=body.existing_name,
-    )
 
 
 @router.get("/schema/source")
@@ -1197,7 +1057,7 @@ def workspace_lineage():
 
     # 2. Bổ sung Ingestion Nodes từ File Landing Zone (File Imports)
     try:
-        from app.landing import list_file_import_logs
+        from app.services.landing import list_file_import_logs
 
         file_logs = list_file_import_logs()
         for flog in file_logs:
@@ -1277,7 +1137,7 @@ def _require_valid_active_dag_id(dag_id: str) -> str:
 @router.post("/trigger/dag-run")
 @router.post("/trigger/test-run")  # prefix router đã là /api — KHÔNG lặp /api ở đây
 def trigger_test_run(body: TestRunBody):
-    from app.airflow_client import count_active_runs, trigger_dag_run
+    from app.services.airflow_client import count_active_runs, trigger_dag_run
 
     dag_ids = store.get_active_dag_ids()
     dag_id = body.dag_id or (dag_ids[0] if dag_ids else None)
@@ -1311,7 +1171,7 @@ IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_$]*$")
 
 @router.post("/trigger/preflight")
 def trigger_preflight(body: PreflightBody):
-    from app.airflow_client import trigger_dag_run
+    from app.services.airflow_client import trigger_dag_run
     from app.config import get_settings
 
     known_conns = set(list_connection_names())
@@ -1343,7 +1203,7 @@ def trigger_preflight(body: PreflightBody):
 
     try:
         try:
-            from app.airflow_client import pause_dag
+            from app.services.airflow_client import pause_dag
 
             pause_dag("preflight_check", False)
         except Exception as exc:
@@ -1402,7 +1262,7 @@ def run_source(name: str, body: SourceRunBody):
                 "retry_after_seconds": policy.retry_after_seconds,
             },
         )
-    from app.airflow_client import trigger_dag_run
+    from app.services.airflow_client import trigger_dag_run
 
     _bundle_doc_or_404("dlt_source", name)
     conf = {"source": name, "test": body.test, "with_dbt": body.with_dbt}
@@ -1422,7 +1282,7 @@ def run_source(name: str, body: SourceRunBody):
 @router.post("/models/{name}/run")
 def run_model(name: str, body: ModelRunBody):
     """Chạy dbt model theo 3 chế độ (only, all, custom)."""
-    from app.airflow_client import trigger_dag_run
+    from app.services.airflow_client import trigger_dag_run
 
     docs = store.get_workspace_docs()
     target = next((d for d in docs if d.kind in ("dbt_model", "dbt_seed") and d.metadata.name == name), None)
@@ -1457,7 +1317,7 @@ def run_model(name: str, body: ModelRunBody):
 
 @router.get("/dags")
 def dags():
-    from app.airflow_client import list_dags
+    from app.services.airflow_client import list_dags
 
     try:
         all_dags = list_dags()
@@ -1468,7 +1328,7 @@ def dags():
 
 @router.get("/dags/{dag_id}/runs")
 def dag_runs(dag_id: str, limit: int = 5):
-    from app.airflow_client import list_dag_runs
+    from app.services.airflow_client import list_dag_runs
 
     _require_valid_active_dag_id(dag_id)
     limit = min(max(1, limit), 100)
@@ -1481,7 +1341,7 @@ def dag_runs(dag_id: str, limit: int = 5):
 @router.get("/runs/recent")
 def recent_dag_runs(limit: int = 50):
     """List up to 50 most recent DAG runs across all active DAGs."""
-    from app.airflow_client import list_recent_dag_runs
+    from app.services.airflow_client import list_recent_dag_runs
 
     limit = min(max(1, limit), 50)
     try:
@@ -1497,7 +1357,7 @@ def pause_dag_route(dag_id: str, is_paused: bool = True):
     """Pause/unpause DAG — action có hậu quả thật (pause = ngừng ingestion), UI (Task 11)
     bắt ConfirmDangerDialog trước khi gọi. `is_paused` là query param (mặc định True =
     pause) vì đây thao tác đơn giản không cần body JSON riêng."""
-    from app.airflow_client import pause_dag
+    from app.services.airflow_client import pause_dag
 
     _require_valid_active_dag_id(dag_id)
     try:
@@ -1509,7 +1369,7 @@ def pause_dag_route(dag_id: str, is_paused: bool = True):
 @router.post("/dags/{dag_id}/runs/{dag_run_id}/stop")
 def stop_dag_run_route(dag_id: str, dag_run_id: str):
     """Stop/cancel a running or queued DAG run in Airflow 3."""
-    from app.airflow_client import stop_dag_run
+    from app.services.airflow_client import stop_dag_run
 
     _require_valid_active_dag_id(dag_id)
     try:
@@ -1533,7 +1393,7 @@ def delete_airflow_dag_route(dag_id: str):
         raise HTTPException(status_code=400, detail=f"dag_id '{dag_id}' không hợp lệ")
     if dag_id in STATIC_DAG_IDS:
         raise HTTPException(status_code=400, detail=f"Không thể xóa static DAG '{dag_id}'")
-    from app.airflow_client import delete_dag
+    from app.services.airflow_client import delete_dag
 
     try:
         return delete_dag(dag_id)
@@ -1553,7 +1413,7 @@ def dag_run_logs(dag_id: str, dag_run_id: str, task_id: str = "dbt_build", offse
     hỏng trong Airflow 3.3.0 — xem docstring airflow_client.get_task_log để biết chi tiết
     đã verify. Cách giảm tải hiện tại: nới nhịp poll + backoff ở RunTerminal.tsx.
     """
-    from app.airflow_client import get_dag_run_state, get_task_log, list_task_instances
+    from app.services.airflow_client import get_dag_run_state, get_task_log, list_task_instances
     from app.bundle.validator import NAME_RE
 
     if not NAME_RE.match(dag_id):
@@ -1641,7 +1501,7 @@ def dag_run_logs(dag_id: str, dag_run_id: str, task_id: str = "dbt_build", offse
 @router.get("/dags/{dag_id}/runs/{dag_run_id}/tasks")
 def dag_run_tasks(dag_id: str, dag_run_id: str):
     """Trả về danh sách task instances thực tế của một DAG Run."""
-    from app.airflow_client import list_task_instances
+    from app.services.airflow_client import list_task_instances
     from app.bundle.validator import NAME_RE
 
     if not NAME_RE.match(dag_id):
@@ -1728,7 +1588,7 @@ def dag_run_nodes_status(dag_id: str, dag_run_id: str):
     """Aggregate per-node live status for Lineage Graph across dlt tasks and dbt models."""
     import json as _json
 
-    from app.airflow_client import get_dag_run_state, get_task_log, list_task_instances
+    from app.services.airflow_client import get_dag_run_state, get_task_log, list_task_instances
     from app.bundle.validator import NAME_RE
 
     if not NAME_RE.match(dag_id):
@@ -1839,7 +1699,7 @@ def dag_run_nodes_status(dag_id: str, dag_run_id: str):
 
     # For decoupled DAGs or refresh DAGs, raw tables already loaded in PostgreSQL are marked 'success'
     try:
-        from app.catalog import get_connection
+        from app.services.catalog import get_connection
 
         with get_connection() as conn:
             with conn.cursor() as cur:
@@ -1868,364 +1728,6 @@ def dag_run_nodes_status(dag_id: str, dag_run_id: str):
 
 # ==============================================================================
 # Postgres Catalog API Endpoints (/api/pg/*)
-# ==============================================================================
-
-
-class CreateSchemaBody(BaseModel):
-    name: str
-
-
-class ColumnDef(BaseModel):
-    name: str
-    data_type: str
-    nullable: bool = True
-    primary_key: bool = False
-    description: str | None = None
-
-
-class CreateTableBody(BaseModel):
-    name: str
-    columns: list[ColumnDef]
-    description: str | None = None
-
-
-class CreateViewBody(BaseModel):
-    name: str
-    sql: str
-
-
-class InsertRowBody(BaseModel):
-    values: dict[str, Any]
-
-
-class AddColumnBody(BaseModel):
-    name: str
-    data_type: str
-    nullable: bool = True
-    default: str | None = None
-    description: str | None = None
-
-
-class CreateIndexBody(BaseModel):
-    index_name: str
-    columns: list[str]
-    method: str = "btree"
-    is_unique: bool = False
-    opclass: str | None = None
-
-
-class AlterColumnBody(BaseModel):
-    new_name: str | None = None
-    data_type: str | None = None
-    nullable: bool | None = None
-    default: str | None = None
-    description: str | None = None
-
-
-class UpdateTableDescriptionBody(BaseModel):
-    description: str | None = None
-
-
-def _map_pg_error(e: Exception) -> HTTPException:
-    import psycopg2
-    import psycopg2.errors
-
-    if isinstance(e, ValueError):
-        msg = str(e)
-        if "Không được phép xóa" in msg:
-            return HTTPException(status_code=403, detail=msg)
-        return HTTPException(status_code=400, detail=msg)
-
-    if isinstance(e, psycopg2.OperationalError):
-        logger.error("Postgres connection error: %s", e)
-        return HTTPException(
-            status_code=502, detail="PostgreSQL is unreachable — check that the postgres container is running"
-        )
-
-    if isinstance(e, psycopg2.errors.InsufficientPrivilege):
-        return HTTPException(status_code=403, detail="Không đủ quyền thực thi thao tác trên database")
-
-    if isinstance(e, (psycopg2.errors.DuplicateSchema, psycopg2.errors.DuplicateTable)):
-        first_line = str(e).split("\n")[0]
-        return HTTPException(status_code=409, detail=first_line)
-
-    if isinstance(e, (psycopg2.errors.UndefinedTable, psycopg2.errors.InvalidSchemaName)):
-        first_line = str(e).split("\n")[0]
-        return HTTPException(status_code=404, detail=first_line)
-
-    if isinstance(e, psycopg2.Error):
-        first_line = (getattr(e, "pgerror", None) or str(e)).split("\n")[0]
-        return HTTPException(status_code=400, detail=first_line)
-
-    logger.exception("Unexpected error while querying Postgres catalog: %s", e)
-    return HTTPException(status_code=500, detail="Internal error while processing Postgres catalog")
-
-
-@router.get("/pg/schemas")
-def get_schemas(include_hidden: bool = False):
-    import app.catalog as catalog
-
-    try:
-        return {"schemas": catalog.list_schemas(include_hidden=include_hidden)}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.post("/pg/schemas", status_code=201)
-def post_schema(body: CreateSchemaBody):
-    import app.catalog as catalog
-
-    try:
-        catalog.create_schema(body.name)
-        return {"name": body.name}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.delete("/pg/schemas/{schema}")
-def delete_schema(schema: str, cascade: bool = False):
-    import app.catalog as catalog
-
-    try:
-        catalog.drop_schema(schema, cascade=cascade)
-        return {"status": "dropped", "schema": schema}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.get("/pg/schemas/{schema}/tables")
-def get_tables(schema: str):
-    import app.catalog as catalog
-
-    try:
-        return {"tables": catalog.list_relations(schema)}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.get("/pg/vector-relations")
-def get_vector_relations():
-    """Catalog-discover vector columns available for the Vector Search UI."""
-    import app.catalog as catalog
-
-    try:
-        return {"items": catalog.list_vector_relations()}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.post("/pg/schemas/{schema}/tables", status_code=201)
-def post_table(schema: str, body: CreateTableBody):
-    import app.catalog as catalog
-
-    try:
-        columns = [c.model_dump() for c in body.columns]
-        if columns:
-            columns[0]["_table_description"] = body.description
-        catalog.create_table(schema, body.name, columns)
-        return {"schema": schema, "name": body.name}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.delete("/pg/schemas/{schema}/tables/{table}")
-def delete_table(schema: str, table: str):
-    import app.catalog as catalog
-
-    try:
-        catalog.drop_table(schema, table)
-        return {"status": "dropped", "schema": schema, "table": table}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.patch("/pg/schemas/{schema}/tables/{table}/description")
-def patch_table_description(schema: str, table: str, body: UpdateTableDescriptionBody):
-    import app.catalog as catalog
-
-    try:
-        catalog.update_table_description(schema, table, body.description)
-        return {"status": "updated", "schema": schema, "table": table, "description": body.description}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.get("/pg/schemas/{schema}/tables/{table}/columns")
-def get_columns(schema: str, table: str):
-    import app.catalog as catalog
-
-    try:
-        return {"columns": catalog.list_columns(schema, table)}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.post("/pg/schemas/{schema}/tables/{table}/columns", status_code=201)
-def post_column(schema: str, table: str, body: AddColumnBody):
-    import app.catalog as catalog
-
-    try:
-        catalog.add_column(schema, table, body.model_dump())
-        return {"status": "created", "schema": schema, "table": table, "column": body.name}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.patch("/pg/schemas/{schema}/tables/{table}/columns/{column}")
-def patch_column(schema: str, table: str, column: str, body: AlterColumnBody):
-    import app.catalog as catalog
-
-    try:
-        catalog.alter_column(schema, table, column, body.model_dump(exclude_unset=True))
-        return {"status": "altered", "schema": schema, "table": table, "column": column}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.delete("/pg/schemas/{schema}/tables/{table}/columns/{column}")
-def delete_column(schema: str, table: str, column: str, cascade: bool = False):
-    import app.catalog as catalog
-
-    try:
-        catalog.drop_column(schema, table, column, cascade=cascade)
-        return {"status": "dropped", "schema": schema, "table": table, "column": column}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.get("/pg/schemas/{schema}/tables/{table}/preview")
-def get_preview(schema: str, table: str, limit: int = 100):
-    import app.catalog as catalog
-
-    limit = min(max(1, limit), 500)
-    try:
-        return catalog.preview(schema, table, limit=limit)
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.get("/pg/schemas/{schema}/tables/{table}/overview")
-def get_overview(schema: str, table: str, exact: bool = False):
-    import app.catalog as catalog
-
-    try:
-        return catalog.overview(schema, table, exact=exact)
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.get("/pg/schemas/{schema}/tables/{table}/ddl")
-def get_ddl(schema: str, table: str):
-    import app.catalog as catalog
-
-    try:
-        return {"ddl": catalog.build_ddl(schema, table)}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.get("/pg/schemas/{schema}/tables/{table}/indexes")
-def get_indexes(schema: str, table: str):
-    import app.catalog as catalog
-
-    try:
-        return {"indexes": catalog.list_indexes(schema, table)}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.post("/pg/schemas/{schema}/tables/{table}/indexes", status_code=201)
-def post_index(schema: str, table: str, body: CreateIndexBody):
-    import app.catalog as catalog
-
-    try:
-        return catalog.create_index(
-            schema=schema,
-            table=table,
-            index_name=body.index_name,
-            columns=body.columns,
-            method=body.method,
-            is_unique=body.is_unique,
-            opclass=body.opclass,
-        )
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.delete("/pg/schemas/{schema}/indexes/{index_name}")
-def delete_index(schema: str, index_name: str):
-    import app.catalog as catalog
-
-    try:
-        return catalog.drop_index(schema, index_name)
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.get("/pg/schemas/{schema}/tables/{table}/columns/{column}/vector-summary")
-def get_column_vector_summary(schema: str, table: str, column: str):
-    import app.catalog as catalog
-
-    try:
-        return catalog.get_vector_summary(schema, table, column)
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.post("/pg/schemas/{schema}/views", status_code=201)
-def post_view(schema: str, body: CreateViewBody):
-    import app.catalog as catalog
-
-    try:
-        catalog.create_view(schema, body.name, body.sql)
-        return {"schema": schema, "name": body.name}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.delete("/pg/schemas/{schema}/views/{view}")
-def delete_view(schema: str, view: str):
-    import app.catalog as catalog
-
-    try:
-        catalog.drop_view(schema, view)
-        return {"status": "dropped", "schema": schema, "view": view}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.post("/pg/schemas/{schema}/materialized-views/{table}/refresh")
-def post_refresh_materialized_view(schema: str, table: str, concurrently: bool = False):
-    import app.catalog as catalog
-
-    try:
-        return catalog.refresh_materialized_view(schema, table, concurrently=concurrently)
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.post("/pg/schemas/{schema}/tables/{table}/rows", status_code=201)
-def post_row(schema: str, table: str, body: InsertRowBody):
-    import app.catalog as catalog
-
-    try:
-        catalog.insert_row(schema, table, body.values)
-        return {"status": "inserted"}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
-@router.delete("/pg/schemas/{schema}/tables/{table}/rows")
-def delete_all_rows(schema: str, table: str, cascade: bool = False):
-    import app.catalog as catalog
-
-    try:
-        catalog.truncate_table(schema, table, cascade=cascade)
-        return {"status": "truncated", "schema": schema, "table": table}
-    except Exception as e:
-        raise _map_pg_error(e) from e
-
-
 class TriggerRunBody(BaseModel):
     source: str
 
@@ -2255,7 +1757,7 @@ def trigger_production_run(body: TriggerRunBody):
     `downstream_models` vẫn trả về (từ manifest thật) vì UI dùng nó để hiển thị "nạp xong
     sẽ ảnh hưởng N model", nhưng nó KHÔNG còn điều khiển việc chạy hay không.
     """
-    from app.airflow_client import trigger_dag_run
+    from app.services.airflow_client import trigger_dag_run
 
     docs = store.get_workspace_docs()
 
@@ -2297,488 +1799,14 @@ def trigger_production_run(body: TriggerRunBody):
     )
 
 
-@router.post("/landing/upload")
-async def landing_upload(
-    file: UploadFile = File(...),
-    source: str | None = Form(None),
-):
-    try:
-        filename = file.filename or "upload.dat"
-        info = save_landing_file(filename=filename, content_or_stream=file.file, source_name=source)
-        # Không ghi audit log ở đây — record chỉ tạo khi user nhấn Import Directly to RAW
-        return {"success": True, "file": info}
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
 
-
-@router.post("/landing/inspect-upload")
-async def landing_inspect_upload(
-    file: UploadFile = File(...),
-    source: str | None = Form(None),
-):
-    """Lưu file vào landing zone và inspect schema + 50 sample rows tức thì."""
-    try:
-        filename = file.filename or "upload.dat"
-        info = save_landing_file(filename=filename, content_or_stream=file.file, source_name=source)
-        target_path = get_safe_landing_file(info["path"])
-        inspect_res = inspect_file_content(target_path, limit=50)
-        # Không ghi audit log ở đây — record chỉ tạo khi user nhấn Import Directly to RAW
-        return {
-            "success": True,
-            "file": info,
-            "format": inspect_res["format"],
-            "columns": inspect_res["columns"],
-            "sample_rows": inspect_res["sample_rows"],
-            "total_preview_rows": inspect_res["total_preview_rows"],
-        }
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-
-
-@router.get("/landing/preview/{file_path:path}")
-def landing_preview(file_path: str):
-    """Xem trước 50 dòng của file trong landing zone."""
-    try:
-        target_path = get_safe_landing_file(file_path)
-        inspect_res = inspect_file_content(target_path, limit=50)
-        return {
-            "success": True,
-            "file_path": file_path,
-            "format": inspect_res["format"],
-            "columns": inspect_res["columns"],
-            "sample_rows": inspect_res["sample_rows"],
-            "total_preview_rows": inspect_res["total_preview_rows"],
-        }
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from None
-
-
-@router.get("/landing/download/{file_path:path}")
-def landing_download(file_path: str):
-    """Download file nguyên bản từ landing zone."""
-    try:
-        target_path = get_safe_landing_file(file_path)
-        return FileResponse(
-            path=str(target_path),
-            filename=target_path.name,
-            media_type="application/octet-stream",
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from None
-
-
-@router.get("/landing/logs")
-def landing_get_logs():
-    """Lấy danh sách lịch sử nạp file (File Ingestion Logs)."""
-    return {"logs": list_file_import_logs()}
-
-
-class FileImportLogPayload(BaseModel):
-    id: str | None = None
-    filename: str
-    file_path: str | None = None
-    format: str | None = None
-    size_bytes: int | None = None
-    uploaded_at: str | None = None
-    source_name: str | None = None
-    dest_table: str | None = None
-    write_disposition: str | None = "merge"
-    primary_key: str | list[str] | None = None
-    columns_map: dict[str, str] | None = None
-    entity_code: str | None = None
-    entity_column: str | None = None
-    status: str | None = "pending"
-    rows_loaded: int | None = None
-    last_run_at: str | None = None
-
-
-@router.post("/landing/logs")
-def landing_record_log(payload: FileImportLogPayload):
-    """Ghi nhận hoặc cập nhật lịch sử nạp file."""
-    res = record_file_import_log(payload.model_dump())
-    return {"success": True, "log": res}
-
-
-@router.get("/landing/files")
-def landing_files():
-    return {"files": list_landing_files()}
-
-
-@router.delete("/landing/files/{file_path:path}")
-def landing_delete_file(file_path: str):
-    try:
-        deleted = delete_landing_file(rel_path=file_path)
-        if not deleted:
-            raise HTTPException(status_code=404, detail="File không tồn tại")
-        return {"success": True, "path": file_path}
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-
-
-class DirectFileImportPayload(BaseModel):
-    file_path: str
-    dest_table: str
-    write_disposition: str = "merge"
-    primary_key: str | list[str] | None = None
-    columns_map: dict[str, str] | None = None
-    entity_code: str | None = None
-    entity_column: str | None = "_entity_code"
-    with_dbt: bool = False
-    test: bool = False
-
-
-@router.post("/landing/import-direct", response_model=TriggerRunResponse)
-def landing_import_direct(payload: DirectFileImportPayload):
-    """Nạp trực tiếp một file từ landing zone vào PostgreSQL RAW layer mà KHÔNG tạo YAML trong Workspace."""
-    from app.airflow_client import trigger_dag_run
-    from app.landing import get_safe_landing_file, record_file_import_log
-
-    try:
-        target_path = get_safe_landing_file(payload.file_path)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-
-    if payload.write_disposition == "merge" and not (payload.primary_key and str(payload.primary_key).strip()):
-        raise HTTPException(
-            status_code=400,
-            detail="Primary Key is required when Write Disposition is 'merge'. Please specify a Primary Key column.",
-        )
-
-    dest_table = payload.dest_table.strip()
-    if not dest_table:
-        raise HTTPException(status_code=400, detail="Destination Table name is required.")
-
-    import re
-
-    if not re.match(r"^[a-z_][a-z0-9_]{0,62}$", dest_table):
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid Destination Table '{dest_table}': must start with a lowercase letter or underscore and only contain a-z, 0-9, _ (max 63 chars).",
-        )
-
-    if not payload.test:
-        # Ghi nhận log running vào audit trail — import_triggered=True → luôn INSERT record mới
-        record_file_import_log(
-            {
-                "import_triggered": True,
-                "filename": target_path.name,
-                "file_path": payload.file_path,
-                "dest_table": dest_table,
-                "write_disposition": payload.write_disposition,
-                "primary_key": payload.primary_key,
-                "columns_map": payload.columns_map,
-                "entity_code": payload.entity_code,
-                "entity_column": payload.entity_column,
-                "status": "running",
-                "last_run_at": datetime.datetime.now(datetime.UTC).isoformat(),
-            }
-        )
-
-    # Tìm downstream models nếu có
-    downstream_list = (
-        [] if payload.test else find_downstream_models_from_lineage(dest_table, store.get_current_dbt_lineage())
-    )
-
-    conf = {
-        "file_import": True,
-        "test": bool(payload.test),
-        "file_path": payload.file_path,
-        "dest_table": dest_table,
-        "write_disposition": payload.write_disposition,
-        "primary_key": payload.primary_key,
-        "columns_map": payload.columns_map,
-        "entity_code": payload.entity_code,
-        "entity_column": payload.entity_column,
-        "with_dbt": False if payload.test else bool(payload.with_dbt),
-    }
-
-    try:
-        dag_run_id = trigger_dag_run("adhoc_ingest", conf=conf)
-    except requests.exceptions.RequestException as e:
-        raise _map_airflow_error(e) from e
-
-    return TriggerRunResponse(
-        dag_id="adhoc_ingest",
-        dag_run_id=dag_run_id,
-        state="queued",
-        triggered_by="file_import",
-        downstream_models=downstream_list,
-        skip_dbt=not payload.with_dbt,
-    )
-
-
-# ---------------------------------------------------------------------------
-# Access Governance & Database User Management Endpoints
-# ---------------------------------------------------------------------------
-
-from app.access_governance import (
-    AccessGovernanceService,
-    AccessOverview,
-    ActiveSession,
-    CreateUserRequest,
-    EntityItem,
-    FullProvisionRequest,
-    GrantRlsRequest,
-    PermissionsMatrixResponse,
-    ProtectedTableItem,
-    ProvisionUserRequest,
-    ProvisionUserResponse,
-    QuerySimulateResponse,
-    RlsMapping,
-    RoleSummary,
-    ToggleLayerPrivilegeRequest,
-    UpdateUserRequest,
-    UserProfileResponse,
-)
-
-
-@router.get("/postgres/roles", response_model=list[RoleSummary], tags=["Access Governance"])
-def list_postgres_roles():
-    """Liệt kê danh sách database roles/users trong PostgreSQL DWH."""
-    try:
-        service = AccessGovernanceService()
-        return service.list_roles()
-    except Exception:
-        logger.exception("Failed to list database roles")
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.post("/postgres/roles", response_model=RoleSummary, status_code=201, tags=["Access Governance"])
-def create_postgres_user(payload: CreateUserRequest):
-    """Tạo mới database user kèm password, hạn dùng và gán role an toàn."""
-    try:
-        service = AccessGovernanceService()
-        return service.create_user(payload)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-    except Exception:
-        logger.exception("Failed to create database user")
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.post(
-    "/postgres/roles/provision",
-    response_model=ProvisionUserResponse,
-    status_code=201,
-    tags=["Access Governance"],
-)
-def provision_postgres_user(payload: ProvisionUserRequest, response: Response):
-    """Provision a database user and return its generated password exactly once."""
-    try:
-        service = AccessGovernanceService()
-        result = service.provision_user(payload)
-        response.headers["Cache-Control"] = "no-store"
-        return result
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-    except Exception:
-        logger.exception("Failed to provision database user")
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.patch("/postgres/roles/{role_name}", response_model=RoleSummary, tags=["Access Governance"])
-def update_postgres_user(role_name: str, payload: UpdateUserRequest):
-    """Cập nhật trạng thái database user (khoá/mở khoá, đổi password, gia hạn)."""
-    try:
-        service = AccessGovernanceService()
-        return service.update_user(role_name, payload)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-    except Exception:
-        logger.exception("Failed to update database user")
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.delete("/postgres/roles/{role_name}", tags=["Access Governance"])
-def delete_postgres_user(role_name: str):
-    """Xoá database user an toàn sau khi đã ngắt kết nối."""
-    try:
-        service = AccessGovernanceService()
-        service.delete_user(role_name)
-        return {"success": True, "message": f"Role '{role_name}' deleted successfully"}
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-    except Exception:
-        logger.exception("Failed to delete database user")
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.get(
-    "/postgres/permissions-matrix",
-    response_model=PermissionsMatrixResponse,
-    tags=["Access Governance"],
-)
-def get_permissions_matrix():
-    """Lấy ma trận quyền của tất cả roles trên 4 layers (raw, staging, dwh, mart)."""
-    try:
-        service = AccessGovernanceService()
-        return service.get_permissions_matrix()
-    except Exception:
-        logger.exception("Failed to fetch permissions matrix")
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.get("/postgres/access-overview", response_model=AccessOverview, tags=["Access Governance"])
-def get_access_overview():
-    """Return the server-derived access posture and policy findings."""
-    try:
-        service = AccessGovernanceService()
-        return service.get_access_overview()
-    except Exception:
-        logger.exception("Failed to fetch access overview")
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.get("/postgres/activity", response_model=list[ActiveSession], tags=["Access Governance"])
-def list_active_activity():
-    """Lấy danh sách các session đang kết nối trong PostgreSQL DWH."""
-    try:
-        service = AccessGovernanceService()
-        return service.list_active_sessions()
-    except Exception:
-        logger.exception("Failed to list active sessions")
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.post("/postgres/activity/{pid}/terminate", tags=["Access Governance"])
-def terminate_postgres_session(pid: int):
-    """Huỷ session / query đang chạy bởi PID."""
-    try:
-        service = AccessGovernanceService()
-        terminated = service.terminate_session(pid)
-        return {"success": terminated, "pid": pid}
-    except Exception:
-        logger.exception("Failed to terminate session")
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.get("/postgres/entities", response_model=list[EntityItem], tags=["Access Governance"])
-def list_available_entities():
-    """Lấy danh sách entities từ dwh.dim_entity phục vụ dropdown phân quyền RLS."""
-    try:
-        service = AccessGovernanceService()
-        return service.list_entities()
-    except Exception:
-        logger.exception("Failed to list entities")
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.get("/postgres/rls-mappings", response_model=list[RlsMapping], tags=["Access Governance"])
-def list_rls_mappings():
-    """Lấy danh sách phân quyền RLS entity access."""
-    try:
-        service = AccessGovernanceService()
-        return service.list_rls_mappings()
-    except Exception:
-        logger.exception("Failed to list RLS mappings")
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.post("/postgres/rls-mappings", response_model=RlsMapping, status_code=201, tags=["Access Governance"])
-def grant_rls_mapping(payload: GrantRlsRequest):
-    """Gán quyền truy cập entity cho database user."""
-    try:
-        service = AccessGovernanceService()
-        return service.grant_rls_mapping(
-            username=payload.username,
-            entity_code=payload.entity_code,
-            access_role=payload.access_role,
-            notes=payload.notes,
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-    except Exception as e:
-        logger.exception("Failed to grant RLS mapping")
-        raise HTTPException(status_code=500, detail=str(e)) from None
-
-
-@router.delete("/postgres/rls-mappings/{username}/{entity_code}", tags=["Access Governance"])
-def revoke_rls_mapping(username: str, entity_code: str):
-    """Thu hồi quyền truy cập entity của database user."""
-    try:
-        service = AccessGovernanceService()
-        revoked = service.revoke_rls_mapping(username, entity_code)
-        return {"success": revoked, "message": f"Revoked entity {entity_code} for user {username}"}
-    except Exception:
-        logger.exception("Failed to revoke RLS mapping")
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.get("/postgres/users/{username}/profile", response_model=UserProfileResponse, tags=["Access Governance"])
-def get_user_profile(username: str):
-    """Lấy hồ sơ 360° toàn diện của người dùng (tài khoản, quyền layer, RLS mappings, bảng bảo vệ, sessions)."""
-    try:
-        service = AccessGovernanceService()
-        return service.get_user_profile(username)
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from None
-    except Exception:
-        logger.exception("Failed to fetch user profile for %s", username)
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.put("/postgres/users/{username}/layer-privilege", tags=["Access Governance"])
-def toggle_user_layer_privilege(username: str, payload: ToggleLayerPrivilegeRequest):
-    """Cấp hoặc thu hồi quyền layer (USAGE, SELECT, CREATE...) cho user."""
-    try:
-        service = AccessGovernanceService()
-        res = service.toggle_user_layer_privilege(
-            username=username,
-            schema_name=payload.schema_name,
-            privilege=payload.privilege,
-            grant=payload.grant,
-        )
-        return res
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-    except Exception as e:
-        logger.exception("Failed to toggle layer privilege for %s", username)
-        raise HTTPException(status_code=500, detail=str(e)) from None
-
-
-@router.post("/postgres/users/provision-full", status_code=201, tags=["Access Governance"])
-def provision_user_full(payload: FullProvisionRequest):
-    """Tạo user trọn gói: tạo tài khoản + cấp quyền layer + gán RLS entities trong 1 transaction."""
-    try:
-        service = AccessGovernanceService()
-        return service.provision_user_full(payload)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-    except Exception as e:
-        logger.exception("Failed to run full user provisioning")
-        raise HTTPException(status_code=500, detail=str(e)) from None
-
-
-@router.post("/postgres/entities/ensure", response_model=EntityItem, tags=["Access Governance"])
-def ensure_entity_exists(payload: EntityItem):
-    """Đảm bảo pháp nhân tồn tại trong danh mục dwh.dim_entity (Just-In-Time creation)."""
-    try:
-        service = AccessGovernanceService()
-        return service.ensure_entity(payload.entity_code, payload.entity_name)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from None
-    except Exception as e:
-        logger.exception("Failed to ensure entity")
-        raise HTTPException(status_code=500, detail=str(e)) from None
-
-
-@router.get("/postgres/protected-tables", response_model=list[ProtectedTableItem], tags=["Access Governance"])
-def list_protected_tables():
-    """Lấy danh sách các bảng đang được bảo vệ bởi Row-Level Security (RLS)."""
-    try:
-        service = AccessGovernanceService()
-        return service.list_protected_tables()
-    except Exception:
-        logger.exception("Failed to list protected tables")
-        raise HTTPException(status_code=500, detail="Access operation failed") from None
-
-
-@router.post("/postgres/users/{username}/simulate", response_model=QuerySimulateResponse, tags=["Access Governance"])
-def simulate_user_query(username: str, table_name: str = "mart_regional_sales"):
-    """Chạy thử truy vấn SQL mô phỏng dưới quyền user để kiểm tra bộ lọc RLS."""
-    try:
-        service = AccessGovernanceService()
-        return service.simulate_user_query(username, table_name)
-    except Exception as e:
-        logger.exception("Failed to simulate user query")
-        raise HTTPException(status_code=500, detail=str(e)) from None
+# Include extracted domain routers (inheriting /api prefix and check_token dependency)
+from app.routers.access_router import router as _access_router
+from app.routers.connections_router import router as _connections_router
+from app.routers.landing_router import router as _landing_router
+from app.routers.pg_catalog_router import router as _pg_catalog_router
+
+router.include_router(_connections_router)
+router.include_router(_pg_catalog_router)
+router.include_router(_landing_router)
+router.include_router(_access_router)

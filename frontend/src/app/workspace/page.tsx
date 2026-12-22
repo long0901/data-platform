@@ -19,11 +19,11 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/Tabs";
-import { ConfirmDangerDialog } from "@/components/ui/ConfirmDangerDialog";
+import { ConfirmDangerDialog } from "@/components/ui/overlays/ConfirmDangerDialog";
 import { LazyMonaco } from "@/components/LazyMonaco";
 import { LazyMonacoDiff } from "@/components/LazyMonacoDiff";
 import { MarkdownContent } from "@/components/ui/MarkdownContent";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/overlays/Toast";
 import { formatBytes } from "@/lib/format";
 import {
   apiApply,

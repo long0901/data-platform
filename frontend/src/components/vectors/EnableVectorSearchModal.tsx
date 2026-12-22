@@ -19,11 +19,11 @@ import {
   Search,
   RefreshCw,
 } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "@/components/ui/overlays/Modal";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/overlays/Toast";
 import {
   apiListDiscoveredVectorRelations,
   apiGenerateVectorProfilePlan,

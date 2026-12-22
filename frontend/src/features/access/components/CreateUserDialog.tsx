@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { AlertTriangle, Calendar, KeyRound, ShieldCheck, Sparkles } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "@/components/ui/overlays/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { FormField } from "@/components/ui/FormField";

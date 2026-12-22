@@ -20,7 +20,7 @@ import {
 } from "@/lib/pgApi";
 import { formatBytes, formatNumber } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/overlays/Toast";
 
 export function OverviewTab({ schema, table }: { schema: string; table: string }) {
   const { showToast } = useToast();

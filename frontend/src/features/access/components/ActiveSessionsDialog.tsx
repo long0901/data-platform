@@ -2,11 +2,11 @@
 
 import { useState, useMemo } from "react";
 import { Activity, AlertCircle, RefreshCw, Search, Square } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "@/components/ui/overlays/Modal";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { ConfirmDangerDialog } from "@/components/ui/ConfirmDangerDialog";
-import { useToast } from "@/components/ui/Toast";
+import { ConfirmDangerDialog } from "@/components/ui/overlays/ConfirmDangerDialog";
+import { useToast } from "@/components/ui/overlays/Toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAccessSessions } from "@/features/access/hooks/useAccessSessions";
 import { accessKeys } from "@/features/access/api/accessKeys";

@@ -58,17 +58,17 @@ import {
   type ModelRunOptions,
 } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
-import { DropdownMenu } from "@/components/ui/DropdownMenu";
+import { DropdownMenu } from "@/components/ui/overlays/DropdownMenu";
 import { Tabs } from "@/components/ui/Tabs";
-import { ConfirmDangerDialog } from "@/components/ui/ConfirmDangerDialog";
-import { ModelFormModal, type ModelDoc } from "@/components/ui/ModelFormModal";
+import { ConfirmDangerDialog } from "@/components/ui/overlays/ConfirmDangerDialog";
+import { ModelFormModal, type ModelDoc } from "@/features/transformations/components/ModelFormDialog";
 import RunTerminal from "@/components/RunTerminal";
-import { Modal } from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/Toast";
+import { Modal } from "@/components/ui/overlays/Modal";
+import { useToast } from "@/components/ui/overlays/Toast";
 import { DbtDataPreviewGrid } from "@/components/dbt/DbtDataPreviewGrid";
 import { DbtModelTestsTab } from "@/components/dbt/DbtModelTestsTab";
 import { DbtJinjaToolbar } from "@/components/dbt/DbtJinjaToolbar";
-import { DataTablePreview } from "@/components/ui/DataTablePreview";
+import { DataTablePreview } from "@/components/ui/data/DataTablePreview";
 import { DbtExecutionModal } from "@/components/dbt/DbtExecutionModal";
 import { DbtModelLogsTab } from "@/components/dbt/DbtModelLogsTab";
 import type { NodeRunStatus } from "@/components/LineageGraph";

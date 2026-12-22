@@ -47,11 +47,11 @@ import RunTerminal from "@/components/RunTerminal";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "@/components/ui/overlays/Modal";
 import { SelectWithCustom } from "@/components/ui/SelectWithCustom";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { useToast } from "@/components/ui/Toast";
-import { ColumnMappingTable, type ColumnMappingItem } from "@/components/ui/ColumnMappingTable";
+import { useToast } from "@/components/ui/overlays/Toast";
+import { ColumnMappingTable, type ColumnMappingItem } from "@/components/ui/data/ColumnMappingTable";
 
 const FILE_FORMATS = ["csv", "parquet", "jsonl"] as const;
 type FileFormat = (typeof FILE_FORMATS)[number];

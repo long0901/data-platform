@@ -2,7 +2,7 @@
 
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "@/components/ui/overlays/Modal";
 import type { PlanResult } from "@/lib/api";
 
 interface SourceDeletePlanReviewDialogProps {

@@ -6,7 +6,7 @@ import { PanelLeft, BarChart3, Activity, Wind, ExternalLink, Bot, X } from "luci
 import { useSidebar } from "@/lib/context/SidebarContext";
 import { SidebarNav } from "@/components/SidebarNav";
 import dynamic from "next/dynamic";
-import { Tooltip } from "@/components/ui/Tooltip";
+import { Tooltip } from "@/components/ui/overlays/Tooltip";
 import { runtimeConfig } from "@/shared/config/runtime";
 
 const GlobalAssistantDrawer = dynamic(

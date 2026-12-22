@@ -8,14 +8,14 @@ import yaml
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app import store
+from app.services import store
 from app.ai.vector_service import (
     EmbeddingSyncService,
     VectorCollectionRepository,
     VectorSearchService,
 )
 from app.api import check_token
-from app.catalog import _list_columns, get_connection, list_relations, list_schemas
+from app.services.catalog import _list_columns, get_connection, list_relations, list_schemas
 
 logger = logging.getLogger(__name__)
 

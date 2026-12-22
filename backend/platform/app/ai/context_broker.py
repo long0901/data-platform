@@ -12,7 +12,7 @@ import logging
 from datetime import UTC, datetime
 from typing import Any
 
-from app import store
+from app.services import store
 from app.ai.contracts import RedactionFilter
 
 logger = logging.getLogger(__name__)
@@ -103,7 +103,7 @@ class ContextBroker:
                         metadata["playbook"] = matched_scenario.model_dump()
 
                     try:
-                        from app.landing import list_landing_files
+                        from app.services.landing import list_landing_files
 
                         lfiles = list_landing_files()
                         metadata["landing_files"] = [
@@ -156,7 +156,7 @@ class ContextBroker:
                     metadata["active_apply_id"] = store.get_active_apply_id()
 
             elif safe_domain == "access":
-                from app.access_governance import AccessGovernanceService
+                from app.services.access_governance import AccessGovernanceService
                 from app.ai.playbooks import PlaybookResolver
 
                 # 1. Resolve matched operational playbook
@@ -211,7 +211,7 @@ class ContextBroker:
                     metadata["permissions_matrix"] = []
 
             elif safe_domain == "postgres":
-                from app import catalog
+                from app.services import catalog
                 from app.ai.playbooks import PlaybookResolver
 
                 # 1. Operational Playbook
@@ -295,7 +295,7 @@ class ContextBroker:
 
             elif safe_domain == "vectors":
                 try:
-                    import app.catalog as catalog
+                    import app.services.catalog as catalog
 
                     metadata["vector_relations"] = catalog.list_vector_relations()
                 except Exception as ex:

@@ -1,5 +1,0 @@
-kind: system
-version: 1
-metadata:
-  name: seed_migration
-spec: {}

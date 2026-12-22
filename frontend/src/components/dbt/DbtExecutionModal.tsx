@@ -23,7 +23,7 @@ import {
   GitBranch,
   Ghost,
 } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "@/components/ui/overlays/Modal";
 import { Button } from "@/components/ui/Button";
 import type { ModelSummaryItem, ModelRunAction, ModelRunOptions, ModelRunMode } from "@/lib/api";
 import type { LineageData } from "@/components/LineageGraph";

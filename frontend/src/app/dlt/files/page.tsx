@@ -5,16 +5,16 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FolderInput, RefreshCw, PanelLeft } from "lucide-react";
 import { useTreePanelCollapse } from "@/shared/lib/persistence";
-import { IngestionSidebar, type ConnectionGroup } from "@/components/dlt/IngestionSidebar";
-import { IngestionHeader } from "@/components/dlt/IngestionHeader";
-import { FileIngestionTabs, type FileIngestionTabKey } from "@/components/dlt/FileIngestionTabs";
+import { IngestionSidebar, type ConnectionGroup } from "@/features/ingestion/components/IngestionSidebar";
+import { IngestionHeader } from "@/features/ingestion/components/IngestionHeader";
+import { FileIngestionTabs, type FileIngestionTabKey } from "@/features/ingestion/components/FileIngestionTabs";
 import LineageGraph, { type LineageData, type LineageNode, type LineageEdge } from "@/components/LineageGraph";
-import { SourceFormModal } from "@/components/ui/SourceFormModal";
-import { SourceRunConfirmModal } from "@/components/ui/SourceRunConfirmModal";
-import { ConfirmDangerDialog } from "@/components/ui/ConfirmDangerDialog";
+import { SourceFormModal } from "@/features/ingestion/components/SourceFormDialog";
+import { SourceRunConfirmModal } from "@/features/ingestion/components/SourceRunConfirmDialog";
+import { ConfirmDangerDialog } from "@/components/ui/overlays/ConfirmDangerDialog";
 import { FileDropzone } from "@/components/ui/FileDropzone";
-import { LandingUploadModal } from "@/components/dlt/LandingUploadModal";
-import { useToast } from "@/components/ui/Toast";
+import { LandingUploadModal } from "@/features/ingestion/components/LandingUploadModal";
+import { useToast } from "@/components/ui/overlays/Toast";
 import {
   onSpotlightLandingFile,
   onInspectFileProfile,

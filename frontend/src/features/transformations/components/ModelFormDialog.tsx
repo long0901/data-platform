@@ -5,12 +5,12 @@
 
 import { useMemo, useState } from "react";
 import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Database, Plus, ShieldCheck, Trash2, Zap } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "@/components/ui/overlays/Modal";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/overlays/Toast";
 import { apiApply, apiUpsertModelPlan, type PlanResult, ApiError } from "@/lib/api";
 import {
   validateModelForm,

@@ -15,13 +15,13 @@ import { PreviewTab } from "@/components/postgres/PreviewTab";
 import { OverviewTab } from "@/components/postgres/OverviewTab";
 import { SchemaTab } from "@/components/postgres/SchemaTab";
 import { DdlTab } from "@/components/postgres/DdlTab";
-import { CreateSchemaDialog } from "@/components/postgres/CreateSchemaDialog";
-import { CreateTableDialog } from "@/components/postgres/CreateTableDialog";
-import { CreateViewDialog } from "@/components/postgres/CreateViewDialog";
-import { InsertRowDialog } from "@/components/postgres/InsertRowDialog";
-import { DropSchemaDialog } from "@/components/postgres/DropSchemaDialog";
-import { ConfirmDangerDialog } from "@/components/ui/ConfirmDangerDialog";
-import { useToast } from "@/components/ui/Toast";
+import { CreateSchemaDialog } from "@/components/postgres/dialogs/CreateSchemaDialog";
+import { CreateTableDialog } from "@/components/postgres/dialogs/CreateTableDialog";
+import { CreateViewDialog } from "@/components/postgres/dialogs/CreateViewDialog";
+import { InsertRowDialog } from "@/components/postgres/dialogs/InsertRowDialog";
+import { DropSchemaDialog } from "@/components/postgres/dialogs/DropSchemaDialog";
+import { ConfirmDangerDialog } from "@/components/ui/overlays/ConfirmDangerDialog";
+import { useToast } from "@/components/ui/overlays/Toast";
 import {
   pgDropTable,
   pgDropView,

@@ -252,7 +252,6 @@ services:
       - ./workspace:/opt/platform/workspace
       - landing_data:/opt/landing
       - ./backend/platform/app:/srv/app
-      - ./backend/platform/tests:/srv/tests
       - ./backend/airflow/dags:/opt/airflow/dags:ro
       - ./backend/dbt:/opt/dbt:ro
       - /etc/ssl/certs:/etc/ssl/certs:ro
@@ -308,25 +307,6 @@ services:
     mem_limit: ${PLATFORM_WEB_MEM_LIMIT:-1024m}
     cpus: ${PLATFORM_WEB_CPUS:-1.50}
     restart: unless-stopped
-
-  demo-seeder:
-    build:
-      context: .
-      dockerfile: backend/demo-seeder/Dockerfile
-    environment:
-      PLATFORM_API_URL: http://platform-api:8000
-      PLATFORM_API_TOKEN: ${PLATFORM_API_TOKEN:-}
-      DEMO_SEED_MODE: ${DEMO_SEED_MODE:-if_empty}
-    volumes:
-      - ./examples:/opt/platform/examples:ro
-      - ./workspace:/opt/platform/workspace
-      - landing_data:/opt/landing
-    depends_on:
-      platform-api:
-        condition: service_healthy
-    networks:
-      - airflow-net
-    restart: "no"
 
   metabase:
     image: metabase/metabase:v0.63.17
