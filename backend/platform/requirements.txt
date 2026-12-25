@@ -14,5 +14,6 @@ pymssql==2.3.2
 dbt-core==1.11.12
 dbt-postgres==1.11.0
 pyarrow>=15.0.0
+prometheus-client==0.21.*
 msgpack>=1.2.1
 setuptools>=78.1.1

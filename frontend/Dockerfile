@@ -19,11 +19,7 @@
 # lại của public/, nên COPY trước là an toàn.
 
 FROM node:24.21.0-alpine3.24 AS deps
-RUN apk add --no-cache libc6-compat
 WORKDIR /app
-# The browser is installed/managed by the E2E runner, not shipped in the
-# production web image. Avoid a large network download during npm ci.
-ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 # scripts/ phải có mặt TRƯỚC npm ci vì postinstall gọi "node scripts/copy-monaco-assets.mjs"
 COPY frontend/package.json frontend/package-lock.json ./
 COPY frontend/scripts ./scripts
@@ -34,7 +30,6 @@ RUN npm config set fetch-retries 5 \
     && npm ci
 
 FROM node:24.21.0-alpine3.24 AS build
-RUN apk add --no-cache libc6-compat
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/public ./public

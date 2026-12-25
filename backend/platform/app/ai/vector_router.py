@@ -14,7 +14,7 @@ from app.ai.vector_service import (
     VectorCollectionRepository,
     VectorSearchService,
 )
-from app.api import check_token
+from app.core.security import check_token
 from app.services.catalog import _list_columns, get_connection, list_relations, list_schemas
 
 logger = logging.getLogger(__name__)
@@ -295,9 +295,9 @@ def generate_vector_profile_plan(req: VectorProfileWizardRequest):
             if bundle_dir.exists():
                 entries = {str(p.relative_to(bundle_dir)): p.read_bytes() for p in bundle_dir.rglob("*") if p.is_file()}
                 entries[target_path] = yaml_content.encode("utf-8")
-                from app.api import _plan_from_edited_entries
+                from app.routers.workspace_router import plan_from_edited_entries
 
-                plan_res = _plan_from_edited_entries(entries)
+                plan_res = plan_from_edited_entries(entries)
                 plan_id = plan_res.get("plan_id")
                 plan_summary = plan_res.get("summary", {})
                 plan_details = plan_res.get("details", [])
@@ -367,9 +367,9 @@ def delete_vector_profile_plan(
         logger.warning("Failed to calculate DDL for profile deletion: %s", e)
 
     del entries[target_path]
-    from app.api import _plan_from_edited_entries
+    from app.routers.workspace_router import plan_from_edited_entries
 
-    plan_res = _plan_from_edited_entries(entries)
+    plan_res = plan_from_edited_entries(entries)
 
     return {
         "status": "ready",

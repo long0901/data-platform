@@ -21,7 +21,7 @@ from psycopg2 import sql
 from psycopg2.extras import RealDictCursor
 from pydantic import BaseModel, Field
 
-from app.config import get_settings, require_pg_creds
+from app.core.config import get_settings, require_pg_creds
 
 logger = logging.getLogger(__name__)
 

@@ -33,7 +33,7 @@ from app.ai.http import urlopen, validate_http_url
 from app.ai.intent_router import IntentRouter
 from app.ai.profiler import MetadataProfileSummary, PlatformDataProfiler
 from app.ai.providers import OpenAICompatibleProvider, get_ai_provider
-from app.api import check_token
+from app.core.security import check_token
 
 logger = logging.getLogger(__name__)
 

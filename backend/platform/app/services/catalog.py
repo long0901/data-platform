@@ -15,7 +15,7 @@ import psycopg2.pool
 from psycopg2 import sql
 from psycopg2.extras import RealDictCursor
 
-from app.config import get_settings, require_pg_creds
+from app.core.config import get_settings, require_pg_creds
 
 logger = logging.getLogger(__name__)
 

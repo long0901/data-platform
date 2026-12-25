@@ -16,7 +16,7 @@ from app.bundle.validator import validate_workspace
 from app.bundle.zipper import unzip_entries
 from app.compiler import compile_workspace
 from app.compiler.dbt_manifest_lineage import extract_dbt_lineage
-from app.config import get_settings
+from app.core.config import get_settings
 from app.services.plan_store import load_plan
 
 logger = logging.getLogger(__name__)

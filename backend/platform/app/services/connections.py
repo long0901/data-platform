@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote_plus
 
-from app.config import get_settings
+from app.core.config import get_settings
 
 CONNECTION_NAME_RE = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
 VALID_DB_TYPES = {"postgres", "mysql", "mssql"}

@@ -1,10 +1,3 @@
-"""Version store — versions/<apply_id>/{bundle/, build/, manifest.json}; current = symlink.
-
-bundle/ = source of truth (nội dung zip — diff/export đọc đây)
-build/  = compiled artifact (dags/, sources/, dbt/ — Airflow đọc đây)
-Tách 2 tầng như dbt target/ hay terraform .terraform/ — v1 trộn chung root nên
-export lẫn compiled code và diff phải lọc bằng heuristics."""
-
 from __future__ import annotations
 
 import fcntl
@@ -22,7 +15,7 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 from app.bundle.schema import ResourceDoc, WorkspaceDoc
-from app.config import get_settings
+from app.core.config import get_settings
 
 _DOCS_CACHE: dict[tuple[str, str | None], list[ResourceDoc]] = {}
 _CACHE_LOCK = threading.Lock()

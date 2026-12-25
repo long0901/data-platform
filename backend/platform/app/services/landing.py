@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from app.services import store
-from app.config import get_settings
+from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 

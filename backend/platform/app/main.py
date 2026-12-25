@@ -12,8 +12,9 @@ from starlette.responses import JSONResponse, Response
 from app.ai.gateway_router import router as gateway_router
 from app.ai.vector_router import router as vector_router
 from app.api import router
-from app.config import get_settings, validate_startup_config
-from app.metrics import PrometheusMetricsMiddleware, collector
+from app.core.config import get_settings, validate_startup_config
+from app.core.metrics import PrometheusMetricsMiddleware, render_metrics
+from app.core.middleware import RequestIdMiddleware
 
 logger = logging.getLogger(__name__)
 
@@ -25,22 +26,6 @@ async def lifespan(app: FastAPI):
     if settings.api_token is None:
         logger.warning("PLATFORM_API_TOKEN is not set — API is running in unauthenticated dev mode")
     yield
-
-
-import uuid
-
-from starlette.middleware.base import BaseHTTPMiddleware
-
-
-class RequestIdMiddleware(BaseHTTPMiddleware):
-    """Middleware gắn X-Request-ID (Correlation ID) cho mọi request để phục vụ distributed tracing & logging."""
-
-    async def dispatch(self, request: Request, call_next):
-        req_id = request.headers.get("X-Request-ID") or f"req-{uuid.uuid4().hex[:16]}"
-        request.state.request_id = req_id
-        response = await call_next(request)
-        response.headers["X-Request-ID"] = req_id
-        return response
 
 
 app = FastAPI(title="Declarative Data Platform API", version="2.0.0", lifespan=lifespan)
@@ -69,7 +54,5 @@ app.include_router(gateway_router)
 @app.get("/metrics", include_in_schema=False)
 def get_metrics():
     """Prometheus metrics endpoint."""
-    return Response(
-        content=collector.generate_prometheus_text(),
-        media_type="text/plain; version=0.0.4; charset=utf-8",
-    )
+    payload, content_type = render_metrics()
+    return Response(content=payload, media_type=content_type)

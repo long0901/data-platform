@@ -11,7 +11,7 @@ import shutil
 import uuid
 from pathlib import Path
 
-from app.config import get_settings
+from app.core.config import get_settings
 
 
 def plans_dir() -> Path:

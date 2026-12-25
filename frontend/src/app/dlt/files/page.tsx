@@ -218,7 +218,7 @@ function FileIngestionStudioInner() {
   // 5. Fetch Global Lineage for downstream graph resolution
   const { data: lineageData } = useQuery({
     queryKey: ["lineage"],
-    queryFn: () => apiGet<LineageData>("/api/dbt/lineage").catch(() => null),
+    queryFn: ({ signal }) => apiGet<LineageData>("/api/workspace/lineage", signal).catch(() => null),
   });
 
   // Combine logs and physical files into unified catalog list

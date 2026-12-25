@@ -21,7 +21,7 @@ from datetime import UTC
 
 import requests
 
-from app.config import get_settings, require_airflow_creds
+from app.core.config import get_settings, require_airflow_creds
 
 _token_cache: dict[str, str | None] = {"token": None}
 
