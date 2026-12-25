@@ -160,17 +160,6 @@ def get_workspace_docs() -> list[ResourceDoc]:
         return docs
 
 
-def get_current_manifest() -> dict[str, Any] | None:
-    """Đọc manifest.json từ current active version."""
-    mpath = current_link() / "manifest.json"
-    if mpath.exists():
-        try:
-            return json.loads(mpath.read_text(encoding="utf-8"))
-        except Exception:
-            return None
-    return None
-
-
 def get_current_dbt_lineage() -> dict[str, Any] | None:
     """Đọc lineage.json từ current active dbt build."""
     lpath = current_link() / "build" / "dbt" / "lineage.json"

@@ -53,14 +53,6 @@ def _sanitize_dag_spec(spec: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _find_dag_by_name(entries: dict[str, bytes], dag_name: str):
-    for rel_path, dag_doc, dag_spec in _iter_dag_entries(entries):
-        meta = dag_doc.get("metadata", {}) if isinstance(dag_doc, dict) else {}
-        if meta.get("name") == dag_name:
-            return rel_path, dag_doc, dag_spec
-    return None
-
-
 def upsert_dag_in_bundle(
     entries: dict[str, bytes],
     dag_name: str,

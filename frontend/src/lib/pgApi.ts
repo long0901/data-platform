@@ -261,19 +261,6 @@ export interface PgIndex {
   opclass?: string;
 }
 
-export interface PgVectorSummary {
-  schema: string;
-  table: string;
-  column: string;
-  data_type: string;
-  dimensions: number | null;
-  has_data: boolean;
-  sample_head: number[];
-  min_val: number | null;
-  max_val: number | null;
-  l2_norm: number | null;
-}
-
 export const pgIndexes = (schema: string, table: string, signal?: AbortSignal) =>
   apiGet<{ indexes: PgIndex[] }>(
     `/api/pg/schemas/${encodeURIComponent(schema)}/tables/${encodeURIComponent(table)}/indexes`,
@@ -299,9 +286,3 @@ export const pgDropIndex = (schema: string, indexName: string) =>
   fetch(`/api/pg/schemas/${encodeURIComponent(schema)}/indexes/${encodeURIComponent(indexName)}`, {
     method: "DELETE",
   }).then((r) => parseApiResponse<{ status: string; schema: string; index_name: string }>(r));
-
-export const pgVectorSummary = (schema: string, table: string, column: string, signal?: AbortSignal) =>
-  apiGet<PgVectorSummary>(
-    `/api/pg/schemas/${encodeURIComponent(schema)}/tables/${encodeURIComponent(table)}/columns/${encodeURIComponent(column)}/vector-summary`,
-    signal
-  );

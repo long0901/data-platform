@@ -105,23 +105,10 @@ CREATE TABLE IF NOT EXISTS ai.embedding_sync_runs (
     sync_run_id TEXT
 );
 
--- 6. Bảng lưu lịch sử hỏi đáp AI
-CREATE TABLE IF NOT EXISTS ai.query_history (
-    id SERIAL PRIMARY KEY,
-    user_id VARCHAR(128) NOT NULL,
-    question TEXT NOT NULL,
-    generated_sql TEXT NOT NULL,
-    explanation TEXT,
-    execution_status VARCHAR(32) DEFAULT 'success', -- 'success', 'error', 'skipped'
-    row_count INT DEFAULT 0,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- 7. Phân quyền cho roles
+-- 6. Phân quyền cho roles
 GRANT USAGE, CREATE ON SCHEMA ai TO dbt_user, bi_user, platform_user, public;
 GRANT ALL ON ALL TABLES IN SCHEMA ai TO postgres, dbt_user, platform_user;
 GRANT SELECT ON TABLE ai.vector_collections TO bi_user, public;
 GRANT SELECT ON TABLE ai.embedding_sync_runs TO bi_user, public;
-GRANT SELECT, INSERT ON ai.query_history TO bi_user;
 GRANT SELECT ON ai.schema_metadata_embeddings TO bi_user;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ai TO postgres, dbt_user, bi_user, platform_user;

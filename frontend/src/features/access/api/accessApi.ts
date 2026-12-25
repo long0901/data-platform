@@ -4,11 +4,9 @@ import { AccessContractUnavailableError, type AccessOverview } from "@/features/
 import { normalizeAccessOverview } from "@/features/access/api/accessKeys";
 import {
   fetchEntities,
-  fetchPermissionsMatrix,
   fetchPgRoles,
   fetchRlsMappings,
   type EntityItem,
-  type PermissionsMatrixResponse,
   type PgRole,
   type RlsMapping,
 } from "@/lib/accessGovernanceApi";
@@ -29,10 +27,6 @@ export async function fetchAccessOverview(signal?: AbortSignal): Promise<AccessO
 
 export function fetchAccessIdentities(signal?: AbortSignal): Promise<PgRole[]> {
   return fetchPgRoles(signal);
-}
-
-export function fetchAccessPrivileges(signal?: AbortSignal): Promise<PermissionsMatrixResponse> {
-  return fetchPermissionsMatrix(signal);
 }
 
 export async function fetchAccessEntityScope(signal?: AbortSignal): Promise<{

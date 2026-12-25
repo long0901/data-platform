@@ -210,11 +210,6 @@ def get_task_log(dag_id: str, dag_run_id: str, task_id: str, try_number: int = 1
     return [_format_log_entry(e) if isinstance(e, dict) else str(e) for e in content]
 
 
-def list_task_ids(dag_id: str) -> list[str]:
-    data = _request("GET", f"/dags/{dag_id}/tasks")
-    return [t["task_id"] for t in data.get("tasks", [])]
-
-
 def list_dags() -> list[dict]:
     return _request("GET", "/dags", params={"limit": 100}).get("dags", [])
 

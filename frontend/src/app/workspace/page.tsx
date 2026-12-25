@@ -54,7 +54,6 @@ import {
   type CreateResourcePrefill,
   onOpenCreateResourceModal,
   onSpotlightWorkspaceFile,
-  registerWorkspaceDirtyChecker,
 } from "@/features/workspace/lib/workspaceCopilotEvents";
 
 type TabKey = WorkspaceTab;
@@ -399,23 +398,6 @@ function WorkspacePageContent() {
     showToast(`Loaded template for '${newPath}' into Monaco Editor. Click 'Save Plan' to stage into Declarative Bundle.`, "success");
     commitNavigation({ tab: "overview", file: newPath });
   };
-
-  // Register Centralized Dirty State Checker for Workspace
-  useEffect(() => {
-    registerWorkspaceDirtyChecker(() => ({
-      isDirty: isFileDirty,
-      filePath: selectedFilePath,
-      message: selectedFilePath ? `File '${selectedFilePath}' contains unsaved modifications that have not been captured in a Plan.` : undefined,
-      onSaveAndProceed: async () => {
-        await handleSaveFile();
-      },
-      onDiscardAndProceed: () => {
-        setEditorContent(originalContent);
-        setViewMode("code");
-      },
-    }));
-    return () => registerWorkspaceDirtyChecker(null);
-  }, [handleSaveFile, isFileDirty, selectedFilePath, editorContent, originalContent]);
 
   // Listen to Copilot Spotlight File Events
   useEffect(() => {

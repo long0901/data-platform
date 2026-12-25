@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import requests
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
@@ -38,25 +38,10 @@ from app.bundle.zipper import unzip_entries, zip_entries
 from app.compiler import compile_workspace
 from app.compiler.dbt_manifest_lineage import find_downstream_models_from_lineage
 from app.config import get_settings
-from app.services.connections import (
-    create_connection,
-    delete_connection,
-    list_connection_names,
-    list_connections,
-    test_connection,
-    update_connection,
-)
+from app.services.connections import list_connection_names
 from app.services.ingestion_activity import build_ingestion_activity, get_execution_policy
 from app.services.ingestion_status import get_ingestion_runtime_status, get_source_detail
-from app.services.landing import (
-    delete_landing_file,
-    get_safe_landing_file,
-    inspect_file_content,
-    list_file_import_logs,
-    list_landing_files,
-    record_file_import_log,
-    save_landing_file,
-)
+from app.services.landing import list_file_import_logs
 from app.services.plan_store import save_plan
 
 logger = logging.getLogger(__name__)
@@ -163,21 +148,6 @@ def history():
         item["can_rollback"] = bool(target and target in valid_targets)
         annotated.append(item)
     return {"items": annotated}
-
-
-
-@router.get("/schema/source")
-def source_json_schema():
-    """JSON Schema của SourceSpec — nguồn thật cho các enum mà form UI hiển thị.
-
-    Lý do có endpoint này: spec source đang được định nghĩa ở 3 nơi (pydantic SourceSpec,
-    template compiler, form TSX). Khi backend bỏ `excel` khỏi file_format, form vẫn cho
-    chọn EXCEL thêm một thời gian dài — user chỉ nhận lỗi ở bước Plan. Expose schema ra
-    đây để form (và test hợp đồng) đọc đúng một nguồn.
-    """
-    from app.bundle.schema import SourceSpec
-
-    return SourceSpec.model_json_schema()
 
 
 MAX_PLAN_ZIP_BYTES = 50 * 1024 * 1024  # 50MB
@@ -1134,8 +1104,6 @@ def _require_valid_active_dag_id(dag_id: str) -> str:
 
 
 @router.post("/trigger/run")
-@router.post("/trigger/dag-run")
-@router.post("/trigger/test-run")  # prefix router đã là /api — KHÔNG lặp /api ở đây
 def trigger_test_run(body: TestRunBody):
     from app.services.airflow_client import count_active_runs, trigger_dag_run
 

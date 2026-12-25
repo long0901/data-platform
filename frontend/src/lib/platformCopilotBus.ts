@@ -212,27 +212,6 @@ export function emitPlatformAction(
   target.dispatchEvent(new CustomEvent(eventName, { detail: action.payload }));
   // Also dispatch generic catch-all for monitoring/audit
   target.dispatchEvent(new CustomEvent(EVENT_PREFIX, { detail: action }));
-
-  // Legacy Access Events compatibility
-  if (action.type === "prefill_user") {
-    target.dispatchEvent(new CustomEvent("dp:prefill-user-form", { detail: action.payload }));
-  } else if (action.type === "prefill_rls") {
-    target.dispatchEvent(new CustomEvent("dp:prefill-rls-grant", { detail: action.payload }));
-  } else if (action.type === "spotlight_role") {
-    target.dispatchEvent(new CustomEvent("dp:spotlight-role", { detail: action.payload }));
-  } else if (action.type === "open_sessions") {
-    target.dispatchEvent(new CustomEvent("dp:open-active-sessions", { detail: action.payload }));
-  } else if (action.type === "prefill_workspace_resource") {
-    target.dispatchEvent(new CustomEvent("dp:open-create-resource", { detail: action.payload }));
-  } else if (action.type === "spotlight_workspace_file") {
-    target.dispatchEvent(new CustomEvent("dp:spotlight-workspace-file", { detail: action.payload }));
-  } else if (action.type === "spotlight_source") {
-    target.dispatchEvent(new CustomEvent("dp:spotlight-dlt-source", { detail: action.payload }));
-  } else if (action.type === "prefill_source") {
-    target.dispatchEvent(new CustomEvent("dp:prefill-dlt-source", { detail: action.payload }));
-  } else if (action.type === "trigger_source_test") {
-    target.dispatchEvent(new CustomEvent("dp:trigger-dlt-source-test", { detail: action.payload }));
-  }
 }
 
 export function onPlatformAction<T extends PlatformActionType>(

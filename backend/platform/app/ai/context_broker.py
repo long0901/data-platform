@@ -13,18 +13,12 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.services import store
-from app.ai.contracts import RedactionFilter
 
 logger = logging.getLogger(__name__)
 
 
 class ContextBroker:
     """Brokers policy-filtered metadata for AI reasoning based on application domains."""
-
-    @classmethod
-    def sanitize_context_text(cls, text: str) -> str:
-        """Sanitizes text by stripping tokens, passwords, and sensitive keys."""
-        return RedactionFilter.sanitize(text)
 
     @classmethod
     def resolve_context(

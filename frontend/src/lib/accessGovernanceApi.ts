@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from "./api";
+import { apiGet, apiPost, apiPut, apiDelete } from "./api";
 
 export interface PgRole {
   name: string;
@@ -11,31 +11,6 @@ export interface PgRole {
   connection_count: number;
   layer_summary?: string[];
   rls_entity_count?: number;
-}
-
-export interface CreateUserPayload {
-  username: string;
-  password: string;
-  valid_until?: string | null;
-  base_role?: string;
-}
-
-export interface ProvisionUserPayload {
-  username: string;
-  valid_until?: string | null;
-  base_role?: string;
-}
-
-export interface ProvisionUserResponse {
-  role: PgRole;
-  password: string;
-  one_time: true;
-}
-
-export interface UpdateUserPayload {
-  can_login?: boolean | null;
-  password?: string | null;
-  valid_until?: string | null;
 }
 
 export interface RolePrivilegeEntry {
@@ -135,18 +110,6 @@ export async function fetchPgRoles(signal?: AbortSignal): Promise<PgRole[]> {
   return apiGet<PgRole[]>("/api/postgres/roles", signal);
 }
 
-export async function createPgUser(payload: CreateUserPayload): Promise<PgRole> {
-  return apiPost<PgRole>("/api/postgres/roles", payload);
-}
-
-export async function provisionPgUser(payload: ProvisionUserPayload): Promise<ProvisionUserResponse> {
-  return apiPost<ProvisionUserResponse>("/api/postgres/roles/provision", payload);
-}
-
-export async function updatePgUser(roleName: string, payload: UpdateUserPayload): Promise<PgRole> {
-  return apiPatch<PgRole>(`/api/postgres/roles/${encodeURIComponent(roleName)}`, payload);
-}
-
 export async function deletePgUser(roleName: string): Promise<{ success: boolean; message: string }> {
   return apiDelete<{ success: boolean; message: string }>(`/api/postgres/roles/${encodeURIComponent(roleName)}`);
 }
@@ -200,14 +163,6 @@ export async function toggleUserLayerPrivilege(
 
 export async function provisionUserFull(payload: FullProvisionPayload): Promise<any> {
   return apiPost<any>("/api/postgres/users/provision-full", payload);
-}
-
-export async function ensureEntity(entityCode: string, entityName?: string): Promise<EntityItem> {
-  return apiPost<EntityItem>("/api/postgres/entities/ensure", { entity_code: entityCode, entity_name: entityName });
-}
-
-export async function fetchProtectedTables(signal?: AbortSignal): Promise<ProtectedTableItem[]> {
-  return apiGet<ProtectedTableItem[]>("/api/postgres/protected-tables", signal);
 }
 
 export async function simulateUserQuery(

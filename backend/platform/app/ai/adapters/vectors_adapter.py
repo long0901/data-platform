@@ -292,24 +292,6 @@ class VectorsAssistantAdapter:
 
         return ProposedAction.model_validate(act_dict)
 
-    def audit_hnsw_index(self, target_relation: str, context: dict[str, Any]) -> dict[str, Any]:
-        """Audits whether target relation has an active HNSW index."""
-        meta = context.get("metadata", {})
-        relations: list[dict[str, Any]] = meta.get("vector_relations", [])
-        matched = self._match_relation(target_relation, relations)
-
-        if not matched:
-            return {"status": "not_found", "accelerated": False}
-
-        am = matched.get("access_method")
-        return {
-            "status": "active" if am == "hnsw" else "missing",
-            "accelerated": am == "hnsw",
-            "access_method": am,
-            "index_name": matched.get("index_name"),
-            "opclass": matched.get("opclass"),
-        }
-
     def get_queried_tables(self, context: dict[str, Any]) -> list[str]:
         """pgvector adapter queries strictly system catalogs and metadata indexes, zero raw vector array data."""
         return ["pg_class", "pg_namespace", "pg_attribute", "pg_am", "pg_index", "information_schema.columns"]

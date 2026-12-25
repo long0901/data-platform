@@ -515,18 +515,6 @@ def sync_vector_embeddings_hook(build_dir: Path, target_model: str | None = None
         conn.close()
 
 
-def make_vector_sync_callable(build_dir: Path):
-    """Task độc lập đồng bộ vector embeddings cho mọi vector_profile."""
-
-    def callable_func(**context) -> None:
-        conf = conf_of(context)
-        if conf.get("test"):
-            skip("smoke mode (conf.test) — không chạy vector sync")
-        sync_vector_embeddings_hook(build_dir)
-
-    return callable_func
-
-
 def make_dbt_callable(
     action: str, static_selector: str, source_dest: dict, build_dir: Path, keep: int = DBT_RUN_DIRS_KEEP
 ):

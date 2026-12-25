@@ -22,11 +22,6 @@ class MetricsCollector:
         self.http_request_duration: defaultdict[tuple[str, str], list[float]] = defaultdict(lambda: [0.0, 0.0])
         # active requests
         self.active_requests = 0
-        # platform custom metrics
-        self.platform_plan_total = defaultdict(int)
-        self.platform_apply_total = defaultdict(int)
-        self.platform_apply_duration_sum = 0.0
-        self.platform_apply_duration_count = 0
 
     def record_request(self, method: str, handler: str, status_code: int, duration: float):
         status_group = f"{status_code // 100}xx"
@@ -43,16 +38,6 @@ class MetricsCollector:
     def dec_active(self):
         with self._lock:
             self.active_requests = max(0, self.active_requests - 1)
-
-    def record_plan(self, outcome: str):
-        with self._lock:
-            self.platform_plan_total[outcome] += 1
-
-    def record_apply(self, outcome: str, duration: float):
-        with self._lock:
-            self.platform_apply_total[outcome] += 1
-            self.platform_apply_duration_count += 1
-            self.platform_apply_duration_sum += duration
 
     def generate_prometheus_text(self) -> str:
         lines = []
@@ -74,18 +59,6 @@ class MetricsCollector:
             for (m, h), (count, sum_dur) in self.http_request_duration.items():
                 lines.append(f'http_request_duration_seconds_count{{method="{m}",handler="{h}"}} {count}')
                 lines.append(f'http_request_duration_seconds_sum{{method="{m}",handler="{h}"}} {sum_dur:.6f}')
-
-            # Platform plan
-            lines.append("# HELP platform_plan_total Total number of declarative plans generated")
-            lines.append("# TYPE platform_plan_total counter")
-            for outcome, count in self.platform_plan_total.items():
-                lines.append(f'platform_plan_total{{outcome="{outcome}"}} {count}')
-
-            # Platform apply
-            lines.append("# HELP platform_apply_total Total number of declarative applies executed")
-            lines.append("# TYPE platform_apply_total counter")
-            for outcome, count in self.platform_apply_total.items():
-                lines.append(f'platform_apply_total{{outcome="{outcome}"}} {count}')
 
         lines.append("")
         return "\n".join(lines)

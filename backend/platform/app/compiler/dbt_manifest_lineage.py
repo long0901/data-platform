@@ -115,11 +115,3 @@ def find_downstream_models_from_lineage(dest_table: str, lineage: dict[str, Any]
                 queue.append(child)
 
     return downstream
-
-
-def find_downstream_models(dest_table: str, manifest: dict[str, Any] | None) -> list[str]:
-    """Find all dbt models directly or indirectly downstream from raw.<dest_table>."""
-    if not manifest:
-        return []
-    lineage = extract_dbt_lineage(manifest)
-    return find_downstream_models_from_lineage(dest_table, lineage)

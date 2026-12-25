@@ -13,23 +13,6 @@ export function formatBytes(bytes: number | null | undefined): string {
   return `${new Intl.NumberFormat("vi-VN").format(val)} ${sizes[i]}`;
 }
 
-export function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-  }).format(value);
-}
-
-export function formatDate(date: string | Date | number): string {
-  const d = typeof date === "string" || typeof date === "number" ? new Date(date) : date;
-  if (isNaN(d.getTime())) return String(date);
-  return new Intl.DateTimeFormat("vi-VN", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(d);
-}
-
 export function formatDateTime(date: string | Date | number, locale = "en-US"): string {
   const d = typeof date === "string" || typeof date === "number" ? new Date(date) : date;
   if (isNaN(d.getTime())) return String(date);

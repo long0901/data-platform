@@ -10,7 +10,7 @@ import hashlib
 import json
 import logging
 import time
-from typing import Any, NamedTuple
+from typing import Any
 
 from psycopg2 import sql
 from psycopg2.extras import RealDictCursor
@@ -19,15 +19,6 @@ from app.ai.providers import BaseLLMProvider, get_ai_provider
 from app.services.catalog import _list_columns
 
 logger = logging.getLogger(__name__)
-
-
-class SearchResultItem(NamedTuple):
-    record_id: str | int
-    score: float  # Cosine similarity [0.0, 1.0]
-    distance: float
-    content: str
-    metadata: dict[str, Any]
-    source_relation: str
 
 
 class VectorCollectionRepository:

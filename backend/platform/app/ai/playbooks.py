@@ -66,11 +66,6 @@ LOCAL_PLAYBOOK_REGISTRY: dict[str, list[PlaybookScenario]] = {
 }
 
 
-def init_playbooks_schema() -> None:
-    """No-op compatibility stub. Playbook engine operates purely in-memory."""
-    logger.info("Playbook engine initialized with authoritative in-memory registry.")
-
-
 class PlaybookResolver:
     """Resolves relevant operational recipes based on domain and question keywords."""
 

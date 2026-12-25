@@ -57,8 +57,6 @@ export const apiTriggerDagRun = (dagId = "daily_elt", test = false) =>
     body: JSON.stringify({ dag_id: dagId ?? null, test }),
   }).then((r) => handle<{ message: string; dag_id: string; dag_run_id: string }>(r));
 
-export const apiTriggerTestRun = (dagId = "daily_elt") => apiTriggerDagRun(dagId, false);
-
 export interface PreflightRequest {
   connection: string;
   table: string;
@@ -444,10 +442,6 @@ export interface DagDoc {
 export const apiGetDagDocs = (signal?: AbortSignal) =>
   apiGet<{ dags: DagDoc[] }>("/api/workspace/dags/detail", signal);
 
-export const apiGetModelDocs = (signal?: AbortSignal) =>
-  apiGet<{ models: { name: string; layer?: string; spec: Record<string, unknown>; path: string }[] }>(
-    "/api/workspace/models", signal);
-
 export async function apiUpsertDagPlan(payload: {
   name: string;
   spec: Record<string, unknown>;
@@ -741,40 +735,13 @@ export interface WorkspaceFileDetailResponse {
   extension: string;
 }
 
-export const apiGetWorkspaceTree = (signal?: AbortSignal) =>
-  apiGet<WorkspaceTreeResponse>("/api/workspace/tree", signal);
-
 export const apiGetWorkspaceFile = (path: string, signal?: AbortSignal) =>
   apiGet<WorkspaceFileDetailResponse>(`/api/workspace/file?path=${encodeURIComponent(path)}`, signal);
 
 export const apiSaveWorkspaceFilePlan = (path: string, content: string) =>
   apiPost<PlanResult>("/api/workspace/file/save-plan", { path, content });
 
-// --- Vector Search & Collections API (pgvector) ---
-export interface VectorCollection {
-  id: string;
-  slug: string;
-  display_name: string;
-  description: string;
-  relation_schema: string;
-  relation_name: string;
-  embedding_column: string;
-  id_column: string;
-  content_column: string;
-  metadata_columns: string[];
-  embedding_provider: string;
-  embedding_model: string;
-  dimensions: number;
-  distance_metric: "cosine" | "l2" | "inner_product";
-  index_name?: string | null;
-  rls_mode: "inherit_relation" | "metadata_admin_only";
-  is_enabled: boolean;
-  vector_count?: number;
-  last_synced_at?: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
+// --- Vector Search & Profiles API (pgvector) ---
 export interface VectorSearchResultItem {
   record_id: string;
   score: number | null; // Cosine similarity 0.0 .. 1.0; not applicable for L2/IP
@@ -812,19 +779,6 @@ export interface VectorSyncRun {
   sync_run_id?: string | null;
 }
 
-export const apiListVectorCollections = (signal?: AbortSignal) =>
-  apiGet<{ items: VectorCollection[]; total: number }>("/api/vectors/collections", signal);
-
-export const apiGetVectorCollection = (slug: string, signal?: AbortSignal) =>
-  apiGet<VectorCollection>(`/api/vectors/collections/${encodeURIComponent(slug)}`, signal);
-
-export const apiSearchVectors = (payload: {
-  collection_slug: string;
-  query: string;
-  top_k?: number;
-  user_id?: string;
-}) => apiPost<VectorSearchResponse>("/api/vectors/search", payload);
-
 export const apiSearchVectorRelation = (payload: {
   relation_schema: string;
   relation_name: string;
@@ -835,23 +789,6 @@ export const apiSearchVectorRelation = (payload: {
   top_k?: number;
   distance_metric: "cosine" | "l2" | "inner_product";
 }) => apiPost<VectorSearchResponse>("/api/vectors/search-relation", payload);
-
-export const apiGetVectorSyncRuns = (slug: string, limit = 30, signal?: AbortSignal) =>
-  apiGet<{ items: VectorSyncRun[]; total: number }>(
-    `/api/vectors/collections/${encodeURIComponent(slug)}/sync-runs?limit=${limit}`,
-    signal
-  );
-
-export const apiTriggerVectorSync = (collection_slug = "schema-metadata") =>
-  apiPost<{
-    sync_run_id: string;
-    status: string;
-    scanned: number;
-    upserted: number;
-    skipped: number;
-    failed: number;
-    duration_ms: number;
-  }>("/api/vectors/sync", { collection_slug });
 
 export interface VectorProfile {
   name: string;
@@ -945,16 +882,6 @@ export interface VectorProfileWizardPlanResult {
 
 export const apiListVectorProfiles = (signal?: AbortSignal) =>
   apiGet<{ items: VectorProfile[]; total: number }>("/api/vectors/profiles", signal);
-
-export const apiGetVectorProfile = (slug: string, signal?: AbortSignal) =>
-  apiGet<{
-    slug: string;
-    name: string;
-    description: string;
-    path: string;
-    spec: any;
-    status: VectorProfileStatus;
-  }>(`/api/vectors/profiles/${encodeURIComponent(slug)}`, signal);
 
 export const apiDeleteVectorProfilePlan = (
   slug: string,
@@ -1115,19 +1042,6 @@ export const apiGatewayQuery = (
   signal?: AbortSignal
 ) => apiPost<AIPlatformResponse>("/api/ai/gateway/query", payload, signal);
 
-export const apiGatewayDiagnose = (payload: {
-  log_text: string;
-  domain?: string;
-  entity_id?: string;
-}) => apiPost<AIPlatformResponse>("/api/ai/gateway/diagnose", payload);
-
-export const apiGatewayProfileStats = (payload: {
-  schema_name?: string;
-  table_name: string;
-  total_rows: number;
-  column_stats: any[];
-}) => apiPost<MetadataProfileSummary>("/api/ai/gateway/profile-stats", payload);
-
 export interface ModelConfigResponse {
   is_connected: boolean;
   provider: string;
@@ -1143,13 +1057,4 @@ export const apiUpdateModelConfig = (payload: {
   api_key?: string | null;
   model: string;
 }) => apiPost<ModelConfigResponse>("/api/ai/gateway/model-config", payload);
-
-
-// AI Ingestion Adapter Type Aliases (Mapping to Unified Gateway Types)
-export interface PiiWarning {
-  column: string;
-  pii_type: string;
-  severity: "low" | "medium" | "high" | string;
-  suggestion: string;
-}
 

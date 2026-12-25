@@ -39,15 +39,6 @@ class Settings(BaseSettings):
     @field_validator("api_token", mode="before")
     @classmethod
     def _empty_token_is_unset(cls, v: str | None) -> str | None:
-        """Critical 2: coi chuỗi rỗng như CHƯA set. docker-compose.platform.yml khai
-        `PLATFORM_API_TOKEN: ${PLATFORM_API_TOKEN:-}` — biến này LUÔN được set vào môi
-        trường container (rỗng khi `.env` không có), nên "hoàn toàn absent" (giá trị
-        None thật) qua compose không bao giờ xảy ra được; trước fix này `""` đi thẳng
-        vào check_token() như 1 token hợp lệ (khác None) -> `if not (x_api_token and
-        hmac.compare_digest(...))` luôn False vì không header nào khớp chuỗi rỗng ->
-        MỌI request kể cả /api/health đều 401 -> healthcheck compose (cũng gửi header
-        rỗng khi token rỗng) không bao giờ pass -> platform-api không bao giờ "healthy"
-        -> platform-web (depends_on: service_healthy) treo ở "Created" vĩnh viễn."""
         return v or None
 
     def known_connections(self) -> set[str]:

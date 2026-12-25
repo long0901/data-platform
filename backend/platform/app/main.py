@@ -24,12 +24,6 @@ async def lifespan(app: FastAPI):
     validate_startup_config(settings)
     if settings.api_token is None:
         logger.warning("PLATFORM_API_TOKEN is not set — API is running in unauthenticated dev mode")
-    try:
-        from app.ai.playbooks import init_playbooks_schema
-
-        init_playbooks_schema()
-    except Exception as e:
-        logger.warning("Could not auto-initialize playbooks schema on startup: %s", e)
     yield
 
 

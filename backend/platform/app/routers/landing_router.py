@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 import requests
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from app.services import store
@@ -93,20 +91,6 @@ def landing_preview(file_path: str):
             "sample_rows": inspect_res["sample_rows"],
             "total_preview_rows": inspect_res["total_preview_rows"],
         }
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from None
-
-
-@router.get("/landing/download/{file_path:path}")
-def landing_download(file_path: str):
-    """Download file nguyên bản từ landing zone."""
-    try:
-        target_path = get_safe_landing_file(file_path)
-        return FileResponse(
-            path=str(target_path),
-            filename=target_path.name,
-            media_type="application/octet-stream",
-        )
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from None
 

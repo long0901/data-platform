@@ -351,7 +351,3 @@ export function getDomainAdapterForRoute(pathname: string): AssistantDomainAdapt
 
   return bestMatch || DOMAIN_ADAPTERS.workspace;
 }
-
-export function getAllDomainAdapters(): AssistantDomainAdapter[] {
-  return Object.values(DOMAIN_ADAPTERS);
-}
