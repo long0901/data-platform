@@ -312,4 +312,3 @@ bash frontend/scripts/run-ui-verify.sh tests/workspace/verify-task-e2e.mjs
 
 ## 📄 Bản quyền & Đóng góp (License)
 Dự án được phân phối dưới giấy phép nội bộ của **Data Platform Team**. Mọi đóng góp xin vui lòng tuân thủ quy chuẩn commit và vượt qua toàn bộ các bài kiểm thử kiểm định trước khi tạo pull request.
-
