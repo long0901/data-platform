@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     version="1.1"
+     width="1380px"
+     height="856px"
+     viewBox="0 0 1380 856"
+     content="&lt;mxfile host=&quot;app.diagrams.net&quot; modified=&quot;2026-12-30T07:05:00.000Z&quot; agent=&quot;DataPlatform&quot; version=&quot;24.7.0&quot; type=&quot;device&quot;&gt;&lt;diagram id=&quot;data-platform-hla&quot; name=&quot;Architecture Overview&quot;&gt;&lt;mxGraphModel dx=&quot;1420&quot; dy=&quot;880&quot; grid=&quot;1&quot; gridSize=&quot;10&quot; guides=&quot;1&quot; tooltips=&quot;1&quot; connect=&quot;1&quot; arrows=&quot;1&quot; fold=&quot;1&quot; page=&quot;1&quot; pageScale=&quot;1&quot; pageWidth=&quot;1380&quot; pageHeight=&quot;856&quot; background=&quot;#ffffff&quot; math=&quot;0&quot; shadow=&quot;0&quot;&gt;&lt;root&gt;&lt;mxCell id=&quot;0&quot; /&gt;&lt;mxCell id=&quot;1&quot; parent=&quot;0&quot; /&gt;&lt;mxCell id=&quot;g_ingest&quot; value=&quot;1. Ingestion Layer (dlt 1.30)&quot; style=&quot;rounded=1;whiteSpace=wrap;html=1;arcSize=6;fillColor=#f0f7ff;strokeColor=#93c5fd;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=10;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#1d4ed8;container=1;collapsible=0;&quot; vertex=&quot;1&quot; parent=&quot;1&quot;&gt;&lt;mxGeometry x=&quot;32&quot; y=&quot;100&quot; width=&quot;424&quot; height=&quot;440&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;g_dwh&quot; value=&quot;2. Modern Data Warehouse (PostgreSQL 18 + dbt)&quot; style=&quot;rounded=1;whiteSpace=wrap;html=1;arcSize=6;fillColor=#ecfdf5;strokeColor=#6ee7b7;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=10;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#047857;container=1;collapsible=0;&quot; vertex=&quot;1&quot; parent=&quot;1&quot;&gt;&lt;mxGeometry x=&quot;526&quot; y=&quot;100&quot; width=&quot;352&quot; height=&quot;440&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;g_serve&quot; value=&quot;3. Serving &amp;amp;amp; AI Layer&quot; style=&quot;rounded=1;whiteSpace=wrap;html=1;arcSize=6;fillColor=#f5f3ff;strokeColor=#c4b5fd;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=10;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#6d28d9;container=1;collapsible=0;&quot; vertex=&quot;1&quot; parent=&quot;1&quot;&gt;&lt;mxGeometry x=&quot;968&quot; y=&quot;100&quot; width=&quot;380&quot; height=&quot;440&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;g_ctrl&quot; value=&quot;4. Declarative Control Plane &amp;amp;amp; Orchestration&quot; style=&quot;rounded=1;whiteSpace=wrap;html=1;arcSize=6;fillColor=#f8fafc;strokeColor=#cbd5e1;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=10;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#0f172a;container=1;collapsible=0;&quot; vertex=&quot;1&quot; parent=&quot;1&quot;&gt;&lt;mxGeometry x=&quot;32&quot; y=&quot;636&quot; width=&quot;1316&quot; height=&quot;174&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;s_db&quot; value=&quot;&amp;lt;b&amp;gt;Database Sources&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;MSSQL · MySQL · PG&amp;lt;/font&amp;gt;&quot; style=&quot;rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#ffffff;strokeColor=#60a5fa;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_ingest&quot;&gt;&lt;mxGeometry x=&quot;16&quot; y=&quot;56&quot; width=&quot;166&quot; height=&quot;74&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;s_file&quot; value=&quot;&amp;lt;b&amp;gt;File Imports&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;CSV · Parquet · JSONL&amp;lt;/font&amp;gt;&quot; style=&quot;rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#ffffff;strokeColor=#60a5fa;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_ingest&quot;&gt;&lt;mxGeometry x=&quot;16&quot; y=&quot;154&quot; width=&quot;166&quot; height=&quot;74&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;r_raw&quot; value=&quot;&amp;lt;b&amp;gt;Schema: raw&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;Production Tables&amp;lt;/font&amp;gt;&quot; style=&quot;shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_ingest&quot;&gt;&lt;mxGeometry x=&quot;262&quot; y=&quot;100&quot; width=&quot;146&quot; height=&quot;86&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;s_test&quot; value=&quot;&amp;lt;b&amp;gt;Smoke Test Run&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;100 rows preview&amp;lt;/font&amp;gt;&quot; style=&quot;rounded=1;whiteSpace=wrap;html=1;arcSize=14;dashed=1;dashPattern=6 4;fillColor=#fffbeb;strokeColor=#f59e0b;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_ingest&quot;&gt;&lt;mxGeometry x=&quot;16&quot; y=&quot;296&quot; width=&quot;166&quot; height=&quot;74&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;r_smoke&quot; value=&quot;&amp;lt;b&amp;gt;raw_smoke&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;Isolated Schema&amp;lt;/font&amp;gt;&quot; style=&quot;shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;dashed=1;dashPattern=6 4;fillColor=#fef3c7;strokeColor=#d97706;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_ingest&quot;&gt;&lt;mxGeometry x=&quot;262&quot; y=&quot;296&quot; width=&quot;146&quot; height=&quot;74&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;t_stg&quot; value=&quot;&amp;lt;b&amp;gt;Layer 1: staging&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;Type Cast &amp;amp;amp; Cleaning&amp;lt;/font&amp;gt;&quot; style=&quot;shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#ffffff;strokeColor=#10b981;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_dwh&quot;&gt;&lt;mxGeometry x=&quot;26&quot; y=&quot;54&quot; width=&quot;300&quot; height=&quot;76&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;t_dwh&quot; value=&quot;&amp;lt;b&amp;gt;Layer 2: dwh&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;Dimensions &amp;amp;amp; Facts&amp;lt;/font&amp;gt;&quot; style=&quot;shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#ffffff;strokeColor=#059669;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_dwh&quot;&gt;&lt;mxGeometry x=&quot;26&quot; y=&quot;190&quot; width=&quot;300&quot; height=&quot;76&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;t_mart&quot; value=&quot;&amp;lt;b&amp;gt;Layer 3: mart&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;Aggregated Business Metrics&amp;lt;/font&amp;gt;&quot; style=&quot;shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#d1fae5;strokeColor=#047857;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_dwh&quot;&gt;&lt;mxGeometry x=&quot;26&quot; y=&quot;322&quot; width=&quot;300&quot; height=&quot;76&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;ai_vec&quot; value=&quot;&amp;lt;b&amp;gt;Schema: ai (pgvector)&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;HNSW Cosine Index&amp;lt;/font&amp;gt;&quot; style=&quot;shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#ede9fe;strokeColor=#7c3aed;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_serve&quot;&gt;&lt;mxGeometry x=&quot;30&quot; y=&quot;54&quot; width=&quot;320&quot; height=&quot;76&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;copilot&quot; value=&quot;&amp;lt;b&amp;gt;Enterprise AI Copilot&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;Groq / LLM Gateway · RAG&amp;lt;/font&amp;gt;&quot; style=&quot;rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#ffffff;strokeColor=#8b5cf6;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_serve&quot;&gt;&lt;mxGeometry x=&quot;30&quot; y=&quot;194&quot; width=&quot;320&quot; height=&quot;76&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;mb&quot; value=&quot;&amp;lt;b&amp;gt;Metabase BI Portal&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;Dashboards &amp;amp;amp; KPIs · :3020&amp;lt;/font&amp;gt;&quot; style=&quot;rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#ffffff;strokeColor=#6366f1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_serve&quot;&gt;&lt;mxGeometry x=&quot;30&quot; y=&quot;322&quot; width=&quot;320&quot; height=&quot;76&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;ui&quot; value=&quot;&amp;lt;b&amp;gt;Platform Web UI&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;Next.js 16 · :3010&amp;lt;/font&amp;gt;&quot; style=&quot;rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#ffffff;strokeColor=#3b82f6;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_ctrl&quot;&gt;&lt;mxGeometry x=&quot;24&quot; y=&quot;60&quot; width=&quot;228&quot; height=&quot;84&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;api&quot; value=&quot;&amp;lt;b&amp;gt;Platform API&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;FastAPI Control Plane · :8010&amp;lt;/font&amp;gt;&quot; style=&quot;rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#ffffff;strokeColor=#0ea5e9;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_ctrl&quot;&gt;&lt;mxGeometry x=&quot;370&quot; y=&quot;60&quot; width=&quot;228&quot; height=&quot;84&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;ws&quot; value=&quot;&amp;lt;b&amp;gt;workspace/&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;Versions, Diffs &amp;amp;amp; Symlinks&amp;lt;/font&amp;gt;&quot; style=&quot;rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_ctrl&quot;&gt;&lt;mxGeometry x=&quot;716&quot; y=&quot;60&quot; width=&quot;228&quot; height=&quot;84&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;sched&quot; value=&quot;&amp;lt;b&amp;gt;Airflow 3 Scheduler&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;font style=&amp;amp;quot;font-size:11px&amp;amp;quot; color=&amp;amp;quot;#475569&amp;amp;quot;&amp;gt;LocalExecutor · :8080&amp;lt;/font&amp;gt;&quot; style=&quot;rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=1.5;fontFamily=Helvetica;fontSize=13;fontColor=#0f172a;shadow=1;&quot; vertex=&quot;1&quot; parent=&quot;g_ctrl&quot;&gt;&lt;mxGeometry x=&quot;1062&quot; y=&quot;60&quot; width=&quot;228&quot; height=&quot;84&quot; as=&quot;geometry&quot; /&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e1&quot; value=&quot;dlt&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#2563eb;labelBackgroundColor=#ffffff;labelBorderColor=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;s_db&quot; target=&quot;r_raw&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e2&quot; value=&quot;dlt&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#2563eb;labelBackgroundColor=#ffffff;labelBorderColor=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.7;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;s_file&quot; target=&quot;r_raw&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e3&quot; value=&quot;isolated&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#d97706;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#d97706;labelBackgroundColor=#ffffff;labelBorderColor=none;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;s_test&quot; target=&quot;r_smoke&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e4&quot; value=&quot;dbt run&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#059669;labelBackgroundColor=#ffffff;labelBorderColor=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;r_raw&quot; target=&quot;t_stg&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e5&quot; value=&quot;dbt run&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#059669;labelBackgroundColor=#ffffff;labelBorderColor=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;t_stg&quot; target=&quot;t_dwh&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e6&quot; value=&quot;dbt run&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#059669;labelBackgroundColor=#ffffff;labelBorderColor=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;t_dwh&quot; target=&quot;t_mart&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e7&quot; value=&quot;Embeddings&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7c3aed;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#7c3aed;labelBackgroundColor=#ffffff;labelBorderColor=none;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;t_dwh&quot; target=&quot;ai_vec&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e8&quot; value=&quot;&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7c3aed;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#7c3aed;labelBackgroundColor=#ffffff;labelBorderColor=none;dashed=1;dashPattern=6 4;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.65;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;t_mart&quot; target=&quot;ai_vec&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e9&quot; value=&quot;Context &amp;amp;amp; RAG&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7c3aed;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#7c3aed;labelBackgroundColor=#ffffff;labelBorderColor=none;startArrow=block;startFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;ai_vec&quot; target=&quot;copilot&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e10&quot; value=&quot;bi_user (RO)&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4f46e5;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#4f46e5;labelBackgroundColor=#ffffff;labelBorderColor=none;exitX=1;exitY=0.6;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;t_mart&quot; target=&quot;mb&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e11&quot; value=&quot;REST / SSE&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#334155;labelBackgroundColor=#ffffff;labelBorderColor=none;startArrow=block;startFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;ui&quot; target=&quot;api&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e12&quot; value=&quot;Plan / Apply&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#334155;labelBackgroundColor=#ffffff;labelBorderColor=none;startArrow=block;startFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;api&quot; target=&quot;ws&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e13&quot; value=&quot;Symlink&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#334155;labelBackgroundColor=#ffffff;labelBorderColor=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;ws&quot; target=&quot;sched&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e14&quot; value=&quot;triggers dlt&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ea580c;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#ea580c;labelBackgroundColor=#ffffff;labelBorderColor=none;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;sched&quot; target=&quot;g_ingest&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;Array as=&quot;points&quot;&gt;&lt;mxPoint x=&quot;1208&quot; y=&quot;600&quot; /&gt;&lt;mxPoint x=&quot;244&quot; y=&quot;600&quot; /&gt;&lt;/Array&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;mxCell id=&quot;e15&quot; value=&quot;triggers dbt&quot; style=&quot;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ea580c;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#ea580c;labelBackgroundColor=#ffffff;labelBorderColor=none;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;&quot; edge=&quot;1&quot; parent=&quot;1&quot; source=&quot;sched&quot; target=&quot;g_dwh&quot;&gt;&lt;mxGeometry relative=&quot;1&quot; as=&quot;geometry&quot;&gt;&lt;Array as=&quot;points&quot;&gt;&lt;mxPoint x=&quot;1208&quot; y=&quot;600&quot; /&gt;&lt;mxPoint x=&quot;702&quot; y=&quot;600&quot; /&gt;&lt;/Array&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&lt;/root&gt;&lt;/mxGraphModel&gt;&lt;/diagram&gt;&lt;/mxfile&gt;">
+  <defs>
+    <style type="text/css">
+      text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .card-title { font-size: 13.5px; font-weight: 700; fill: #0f172a; }
+      .card-sub { font-size: 11.2px; font-weight: 500; fill: #475569; }
+    </style>
+
+    <linearGradient id="brand-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+
+    <pattern id="dot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1" fill="#cbd5e1" fill-opacity="0.45"/>
+    </pattern>
+
+    <filter id="card-shadow" x="-6%" y="-8%" width="112%" height="122%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#d97706"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arr-purple-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 10 1.2 L 1 5 L 10 8.8 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arr-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-slate-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 10 1.2 L 1 5 L 10 8.8 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#ea580c"/>
+    </marker>
+  </defs>
+
+  <rect x="2" y="2" width="1376" height="852" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <rect x="12" y="88" width="1356" height="734" rx="12" fill="url(#dot-grid)"/>
+
+  <g>
+    <rect x="32" y="22" width="38" height="38" rx="10" fill="url(#brand-grad)"/>
+    <path d="M43,48 L43,35 L51,31 L59,35 L59,48 M47,48 L47,40 L55,40 L55,48" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="82" y="38" font-size="19" font-weight="700" fill="#0f172a">Data Platform — Architecture Overview</text>
+    <text x="82" y="57" font-size="12" fill="#64748b">Airflow 3.3.1 (LocalExecutor) · dlt 1.30 · dbt 1.11 · PostgreSQL 18 + pgvector 0.8.6 · Next.js 16 · FastAPI · Metabase</text>
+
+    <!-- Legend -->
+    <g transform="translate(970, 26)">
+      <rect x="0" y="0" width="378" height="34" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+      <line x1="14" y1="17" x2="42" y2="17" stroke="#059669" stroke-width="2.2" marker-end="url(#arr-green)"/>
+      <text x="50" y="21" font-size="11" font-weight="600" fill="#334155">Data Flow</text>
+
+      <line x1="122" y1="17" x2="150" y2="17" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-purple)"/>
+      <text x="158" y="21" font-size="11" font-weight="600" fill="#334155">Embedding / Test</text>
+
+      <line x1="272" y1="17" x2="300" y2="17" stroke="#ea580c" stroke-width="2.2" marker-end="url(#arr-orange)"/>
+      <text x="308" y="21" font-size="11" font-weight="600" fill="#334155">Orchestrate</text>
+    </g>
+  </g>
+
+  <g>
+    <rect x="32" y="100" width="424" height="440" rx="14" fill="#f0f7ff" stroke="#93c5fd" stroke-width="1.6"/>
+    <rect x="46" y="113" width="24" height="24" rx="7" fill="#2563eb"/>
+    <text x="58" y="129.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">1</text>
+    <text x="80" y="130" font-size="13.5" font-weight="700" fill="#1e3a8a">Ingestion Layer (dlt 1.30)</text>
+  </g>
+  <g>
+    <rect x="526" y="100" width="352" height="440" rx="14" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.6"/>
+    <rect x="540" y="113" width="24" height="24" rx="7" fill="#059669"/>
+    <text x="552" y="129.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">2</text>
+    <text x="574" y="130" font-size="13.5" font-weight="700" fill="#064e3b">Data Warehouse (PostgreSQL 18 + dbt)</text>
+  </g>
+  <g>
+    <rect x="968" y="100" width="380" height="440" rx="14" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.6"/>
+    <rect x="982" y="113" width="24" height="24" rx="7" fill="#7c3aed"/>
+    <text x="994" y="129.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">3</text>
+    <text x="1016" y="130" font-size="13.5" font-weight="700" fill="#4c1d95">Serving &amp; AI Layer</text>
+  </g>
+  <g>
+    <rect x="32" y="636" width="1316" height="174" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+    <rect x="46" y="649" width="24" height="24" rx="7" fill="#0f172a"/>
+    <text x="58" y="665.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">4</text>
+    <text x="80" y="666" font-size="13.5" font-weight="700" fill="#0f172a">Declarative Control Plane &amp; Orchestration</text>
+  </g>
+  <line x1="48" y1="364" x2="440" y2="364" stroke="#bfdbfe" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <text x="244" y="381" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b45309">ISOLATED VALIDATION SANDBOX</text>
+<rect x="48" y="156" width="166" height="74" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6" filter="url(#card-shadow)"/>
+<rect x="49" y="166" width="4" height="54" rx="2" fill="#2563eb"/>
+
+    <g transform="translate(63.0,182.0)">
+      <ellipse cx="10" cy="4" rx="9" ry="3.4" fill="#2563eb" fill-opacity="0.18" stroke="#2563eb" stroke-width="1.5"/>
+      <path d="M1,4 L1,17.5 C1,19.4 5,21 10,21 C15,21 19,19.4 19,17.5 L19,4" fill="#2563eb" fill-opacity="0.08" stroke="#2563eb" stroke-width="1.5"/>
+      <path d="M1,10.8 C1,12.7 5,14.2 10,14.2 C15,14.2 19,12.7 19,10.8" fill="none" stroke="#2563eb" stroke-width="1.3" stroke-opacity="0.75"/>
+    </g>
+<text x="92" y="189.0" class="card-title">Database Sources</text><text x="92" y="208.0" class="card-sub">MSSQL · MySQL · PG</text><rect x="48" y="254" width="166" height="74" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6" filter="url(#card-shadow)"/>
+<rect x="49" y="264" width="4" height="54" rx="2" fill="#2563eb"/>
+<path d="M66,284.0 L73,284.0 L77,288.0 L77,298.0 L66,298.0 Z" fill="#2563eb" fill-opacity="0.1" stroke="#2563eb" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="86" y="287.0" class="card-title">File Imports</text><text x="86" y="306.0" class="card-sub">CSV · Parquet · JSONL</text><rect x="294" y="200" width="146" height="86" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6" filter="url(#card-shadow)"/>
+<rect x="295" y="210" width="4" height="66" rx="2" fill="#1d4ed8"/>
+
+    <g transform="translate(309.0,232.0)">
+      <ellipse cx="10" cy="4" rx="9" ry="3.4" fill="#1d4ed8" fill-opacity="0.18" stroke="#1d4ed8" stroke-width="1.5"/>
+      <path d="M1,4 L1,17.5 C1,19.4 5,21 10,21 C15,21 19,19.4 19,17.5 L19,4" fill="#1d4ed8" fill-opacity="0.08" stroke="#1d4ed8" stroke-width="1.5"/>
+      <path d="M1,10.8 C1,12.7 5,14.2 10,14.2 C15,14.2 19,12.7 19,10.8" fill="none" stroke="#1d4ed8" stroke-width="1.3" stroke-opacity="0.75"/>
+    </g>
+<text x="338" y="239.0" class="card-title">Schema: raw</text><text x="338" y="258.0" class="card-sub">Production Tables</text><rect x="48" y="396" width="166" height="74" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="6 4" filter="url(#card-shadow)"/>
+<path d="M69,426.0 L73,426.0 M69.5,426.0 L69.5,431.0 L65,439.0 L77,439.0 L72.5,431.0 L72.5,426.0" fill="#d97706" fill-opacity="0.12" stroke="#d97706" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="86" y="429.0" class="card-title">Smoke Test Run</text><text x="86" y="448.0" class="card-sub">100 rows preview</text><rect x="294" y="396" width="146" height="74" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.6" stroke-dasharray="6 4" filter="url(#card-shadow)"/>
+
+    <g transform="translate(309.0,422.0)">
+      <ellipse cx="10" cy="4" rx="9" ry="3.4" fill="#b45309" fill-opacity="0.18" stroke="#b45309" stroke-width="1.5"/>
+      <path d="M1,4 L1,17.5 C1,19.4 5,21 10,21 C15,21 19,19.4 19,17.5 L19,4" fill="#b45309" fill-opacity="0.08" stroke="#b45309" stroke-width="1.5"/>
+      <path d="M1,10.8 C1,12.7 5,14.2 10,14.2 C15,14.2 19,12.7 19,10.8" fill="none" stroke="#b45309" stroke-width="1.3" stroke-opacity="0.75"/>
+    </g>
+<text x="338" y="429.0" class="card-title">raw_smoke</text><text x="338" y="448.0" class="card-sub">Isolated Schema</text><rect x="552" y="154" width="300" height="76" rx="10" fill="#ffffff" stroke="#34d399" stroke-width="1.6" filter="url(#card-shadow)"/>
+<rect x="553" y="164" width="4" height="56" rx="2" fill="#059669"/>
+
+    <g transform="translate(567.0,181.0)">
+      <ellipse cx="10" cy="4" rx="9" ry="3.4" fill="#059669" fill-opacity="0.18" stroke="#059669" stroke-width="1.5"/>
+      <path d="M1,4 L1,17.5 C1,19.4 5,21 10,21 C15,21 19,19.4 19,17.5 L19,4" fill="#059669" fill-opacity="0.08" stroke="#059669" stroke-width="1.5"/>
+      <path d="M1,10.8 C1,12.7 5,14.2 10,14.2 C15,14.2 19,12.7 19,10.8" fill="none" stroke="#059669" stroke-width="1.3" stroke-opacity="0.75"/>
+    </g>
+<text x="596" y="188.0" class="card-title">Layer 1: staging</text><text x="596" y="207.0" class="card-sub">Type Cast &amp; Cleaning</text>
+<rect x="742" y="163" width="100" height="19" rx="9.5" fill="#059669" fill-opacity="0.12"/><text x="792.0" y="176.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#059669">views/tables</text><rect x="552" y="290" width="300" height="76" rx="10" fill="#ffffff" stroke="#10b981" stroke-width="1.6" filter="url(#card-shadow)"/>
+<rect x="553" y="300" width="4" height="56" rx="2" fill="#059669"/>
+
+    <g transform="translate(567.0,317.0)">
+      <ellipse cx="10" cy="4" rx="9" ry="3.4" fill="#059669" fill-opacity="0.18" stroke="#059669" stroke-width="1.5"/>
+      <path d="M1,4 L1,17.5 C1,19.4 5,21 10,21 C15,21 19,19.4 19,17.5 L19,4" fill="#059669" fill-opacity="0.08" stroke="#059669" stroke-width="1.5"/>
+      <path d="M1,10.8 C1,12.7 5,14.2 10,14.2 C15,14.2 19,12.7 19,10.8" fill="none" stroke="#059669" stroke-width="1.3" stroke-opacity="0.75"/>
+    </g>
+<text x="596" y="324.0" class="card-title">Layer 2: dwh</text><text x="596" y="343.0" class="card-sub">Dimensions &amp; Facts (Kimball)</text>
+<rect x="749" y="299" width="93" height="19" rx="9.5" fill="#059669" fill-opacity="0.12"/><text x="795.5" y="312.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#059669">star schema</text><rect x="552" y="422" width="300" height="76" rx="10" fill="#d1fae5" stroke="#047857" stroke-width="1.6" filter="url(#card-shadow)"/>
+<rect x="553" y="432" width="4" height="56" rx="2" fill="#047857"/>
+
+    <g transform="translate(567.0,449.0)">
+      <ellipse cx="10" cy="4" rx="9" ry="3.4" fill="#047857" fill-opacity="0.18" stroke="#047857" stroke-width="1.5"/>
+      <path d="M1,4 L1,17.5 C1,19.4 5,21 10,21 C15,21 19,19.4 19,17.5 L19,4" fill="#047857" fill-opacity="0.08" stroke="#047857" stroke-width="1.5"/>
+      <path d="M1,10.8 C1,12.7 5,14.2 10,14.2 C15,14.2 19,12.7 19,10.8" fill="none" stroke="#047857" stroke-width="1.3" stroke-opacity="0.75"/>
+    </g>
+<text x="596" y="456.0" class="card-title">Layer 3: mart</text><text x="596" y="475.0" class="card-sub">Aggregated Business Metrics</text>
+<rect x="770" y="431" width="72" height="19" rx="9.5" fill="#047857" fill-opacity="0.12"/><text x="806.0" y="444.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#047857">BI-ready</text><rect x="998" y="154" width="320" height="76" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6" filter="url(#card-shadow)"/>
+<rect x="999" y="164" width="4" height="56" rx="2" fill="#6d28d9"/>
+
+    <g transform="translate(1013.0,181.0)">
+      <ellipse cx="10" cy="4" rx="9" ry="3.4" fill="#6d28d9" fill-opacity="0.18" stroke="#6d28d9" stroke-width="1.5"/>
+      <path d="M1,4 L1,17.5 C1,19.4 5,21 10,21 C15,21 19,19.4 19,17.5 L19,4" fill="#6d28d9" fill-opacity="0.08" stroke="#6d28d9" stroke-width="1.5"/>
+      <path d="M1,10.8 C1,12.7 5,14.2 10,14.2 C15,14.2 19,12.7 19,10.8" fill="none" stroke="#6d28d9" stroke-width="1.3" stroke-opacity="0.75"/>
+    </g>
+<text x="1042" y="188.0" class="card-title">Schema: ai (pgvector)</text><text x="1042" y="207.0" class="card-sub">HNSW Cosine Index · Embeddings</text>
+<rect x="1236" y="163" width="72" height="19" rx="9.5" fill="#6d28d9" fill-opacity="0.12"/><text x="1272.0" y="176.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#6d28d9">pgvector</text><rect x="998" y="294" width="320" height="76" rx="10" fill="#ffffff" stroke="#a78bfa" stroke-width="1.6" filter="url(#card-shadow)"/>
+<rect x="999" y="304" width="4" height="56" rx="2" fill="#7c3aed"/>
+<circle cx="1024" cy="332.0" r="12" fill="#7c3aed" fill-opacity="0.12"/><path d="M1024,325.0 L1026,330.0 L1031,332.0 L1026,334.0 L1024,339.0 L1022,334.0 L1017,332.0 L1022,330.0 Z" fill="#7c3aed"/>
+<text x="1044" y="328.0" class="card-title">Enterprise AI Copilot</text><text x="1044" y="347.0" class="card-sub">Groq / LLM Gateway · RAG</text>
+<rect x="1257" y="303" width="51" height="19" rx="9.5" fill="#7c3aed" fill-opacity="0.12"/><text x="1282.5" y="316.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#7c3aed">Cmd+K</text><rect x="998" y="422" width="320" height="76" rx="10" fill="#ffffff" stroke="#818cf8" stroke-width="1.6" filter="url(#card-shadow)"/>
+<rect x="999" y="432" width="4" height="56" rx="2" fill="#4f46e5"/>
+<circle cx="1024" cy="460.0" r="12" fill="#4f46e5" fill-opacity="0.12"/><rect x="1018" y="461.0" width="3" height="6" rx="1" fill="#4f46e5"/><rect x="1022.5" y="456.0" width="3" height="11" rx="1" fill="#4f46e5"/><rect x="1027" y="459.0" width="3" height="8" rx="1" fill="#4f46e5"/>
+<text x="1044" y="456.0" class="card-title">Metabase BI Portal</text><text x="1044" y="475.0" class="card-sub">Dashboards &amp; Executive KPIs</text>
+<rect x="1257" y="431" width="51" height="19" rx="9.5" fill="#4f46e5" fill-opacity="0.12"/><text x="1282.5" y="444.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#4f46e5">:3020</text><rect x="56" y="696" width="228" height="84" rx="10" fill="#ffffff" stroke="#60a5fa" stroke-width="1.6" filter="url(#card-shadow)"/>
+<rect x="57" y="706" width="4" height="64" rx="2" fill="#2563eb"/>
+<circle cx="80" cy="738.0" r="11" fill="#2563eb" fill-opacity="0.12"/><rect x="73.5" y="733.0" width="13" height="10" rx="2" fill="none" stroke="#2563eb" stroke-width="1.5"/><line x1="73.5" y1="736.2" x2="86.5" y2="736.2" stroke="#2563eb" stroke-width="1.3"/>
+<text x="98" y="734.0" class="card-title">Platform Web UI</text><text x="98" y="753.0" class="card-sub">Next.js 16 · Studio</text>
+<rect x="223" y="705" width="51" height="19" rx="9.5" fill="#2563eb" fill-opacity="0.12"/><text x="248.5" y="718.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#2563eb">:3010</text><rect x="402" y="696" width="228" height="84" rx="10" fill="#ffffff" stroke="#38bdf8" stroke-width="1.6" filter="url(#card-shadow)"/>
+<rect x="403" y="706" width="4" height="64" rx="2" fill="#0284c7"/>
+<circle cx="426" cy="738.0" r="11" fill="#0284c7" fill-opacity="0.12"/><path d="M422.2,734.2 L419.5,738.0 L422.2,741.8 M429.8,734.2 L432.5,738.0 L429.8,741.8 M427.4,733.2 L424.6,742.8" fill="none" stroke="#0284c7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="444" y="734.0" class="card-title">Platform API</text><text x="444" y="753.0" class="card-sub">FastAPI Control Plane</text>
+<rect x="569" y="705" width="51" height="19" rx="9.5" fill="#0284c7" fill-opacity="0.12"/><text x="594.5" y="718.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0284c7">:8010</text><rect x="748" y="696" width="228" height="84" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" filter="url(#card-shadow)"/>
+<rect x="749" y="706" width="4" height="64" rx="2" fill="#475569"/>
+<circle cx="772" cy="738.0" r="11" fill="#475569" fill-opacity="0.12"/><path d="M765.5,734.2 L770.2,734.2 L772,736.2 L778.5,736.2 L778.5,743.5 L765.5,743.5 Z" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="790" y="734.0" class="card-title">workspace/</text><text x="790" y="753.0" class="card-sub">Versions &amp; Symlinks</text>
+<rect x="901" y="705" width="65" height="19" rx="9.5" fill="#475569" fill-opacity="0.12"/><text x="933.5" y="718.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">20 revs</text><rect x="1094" y="696" width="228" height="84" rx="10" fill="#fff7ed" stroke="#fb923c" stroke-width="1.6" filter="url(#card-shadow)"/>
+<rect x="1095" y="706" width="4" height="64" rx="2" fill="#ea580c"/>
+<circle cx="1118" cy="738.0" r="11" fill="#ea580c" fill-opacity="0.12"/><circle cx="1118" cy="738.0" r="5.2" fill="none" stroke="#ea580c" stroke-width="2"/><circle cx="1118" cy="738.0" r="2" fill="#ea580c"/>
+<text x="1136" y="734.0" class="card-title">Airflow 3 Scheduler</text><text x="1136" y="753.0" class="card-sub">LocalExecutor · SDK</text>
+<rect x="1261" y="705" width="51" height="19" rx="9.5" fill="#ea580c" fill-opacity="0.12"/><text x="1286.5" y="718.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#ea580c">:8080</text>
+  <!-- Ingestion internal edges (80px gap: 214..294) -->
+  <path d="M 214,193 L 254,193 L 254,230 L 287,230" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round" marker-end="url(#arr-blue)"/>
+  <path d="M 214,291 L 254,291 L 254,256 L 287,256" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round" marker-end="url(#arr-blue)"/>
+  <rect x="236.0" y="232.0" width="36" height="22" rx="11" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.1"/><text x="254.0" y="246.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#1d4ed8">dlt</text>
+
+  <path d="M 214,433 L 287,433" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-amber)"/>
+  <rect x="216.5" y="401.0" width="67" height="22" rx="11" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.1"/><text x="250.0" y="415.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#b45309">isolated</text>
+
+  <!-- Ingestion -> DWH (gutter 456..526, center x=491) -->
+  <path d="M 440,243 L 491,243 L 491,192 L 545,192" fill="none" stroke="#059669" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <rect x="461.0" y="207.0" width="60" height="22" rx="11" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.1"/><text x="491.0" y="221.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#047857">dbt run</text>
+
+  <!-- DWH internal vertical flow (center x=702) -->
+  <path d="M 702,230 L 702,283" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#arr-green)"/>
+  <rect x="672.0" y="244.0" width="60" height="22" rx="11" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.1"/><text x="702.0" y="258.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#047857">dbt run</text>
+
+  <path d="M 702,366 L 702,415" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#arr-green)"/>
+  <rect x="672.0" y="379.0" width="60" height="22" rx="11" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.1"/><text x="702.0" y="393.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#047857">dbt run</text>
+
+  <!-- DWH -> Serving & AI (gutter 878..968, bus at x=923) -->
+  <path d="M 852,328 L 923,328 L 923,192 L 991,192" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round" marker-end="url(#arr-purple)"/>
+  <path d="M 852,442 L 923,442 L 923,328" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>
+  <rect x="883.0" y="247.0" width="80" height="22" rx="11" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.1"/><text x="923.0" y="261.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#6d28d9">Embeddings</text>
+
+  <!-- ai (pgvector) <-> Copilot (64px vertical gap: 230..294) -->
+  <path d="M 1158,237 L 1158,287" fill="none" stroke="#7c3aed" stroke-width="2.2" marker-start="url(#arr-purple-start)" marker-end="url(#arr-purple)"/>
+  <rect x="1108.5" y="251.0" width="99" height="22" rx="11" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.1"/><text x="1158.0" y="265.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#6d28d9">Context &amp; RAG</text>
+
+  <!-- mart -> Metabase -->
+  <path d="M 852,468 L 991,468" fill="none" stroke="#4f46e5" stroke-width="2.2" marker-end="url(#arr-indigo)"/>
+  <rect x="874.0" y="457.0" width="92" height="22" rx="11" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.1"/><text x="920.0" y="471.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#4338ca">bi_user (RO)</text>
+
+  <!-- Control Plane internal horizontal chain (118px gaps: 284..402, 630..748, 976..1094) -->
+  <path d="M 291,738 L 395,738" fill="none" stroke="#334155" stroke-width="2.1" marker-start="url(#arr-slate-start)" marker-end="url(#arr-slate)"/>
+  <rect x="303.0" y="727.0" width="80" height="22" rx="11" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><text x="343.0" y="741.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#334155">REST / SSE</text>
+
+  <path d="M 637,738 L 741,738" fill="none" stroke="#334155" stroke-width="2.1" marker-start="url(#arr-slate-start)" marker-end="url(#arr-slate)"/>
+  <rect x="643.0" y="727.0" width="92" height="22" rx="11" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><text x="689.0" y="741.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#334155">Plan / Apply</text>
+
+  <path d="M 976,738 L 1087,738" fill="none" stroke="#334155" stroke-width="2.1" marker-end="url(#arr-slate)"/>
+  <rect x="1001.0" y="727.0" width="60" height="22" rx="11" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><text x="1031.0" y="741.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#334155">Symlink</text>
+
+  <!-- Control Plane (Scheduler) -> Data Plane orchestration bus at y=600 (corridor 540..636) -->
+  <path d="M 1208,696 L 1208,600 L 244,600 L 244,547" fill="none" stroke="#ea580c" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#arr-orange)"/>
+  <path d="M 702,600 L 702,547" fill="none" stroke="#ea580c" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#arr-orange)"/>
+  <circle cx="702" cy="600" r="4" fill="#ea580c"/>
+  <rect x="198.0" y="563.0" width="92" height="22" rx="11" fill="#fff7ed" stroke="#fdba74" stroke-width="1.1"/><text x="244.0" y="577.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#c2410c">triggers dlt</text>
+  <rect x="656.0" y="563.0" width="92" height="22" rx="11" fill="#fff7ed" stroke="#fdba74" stroke-width="1.1"/><text x="702.0" y="577.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#c2410c">triggers dbt</text>
+  <rect x="830.5" y="589.0" width="259" height="22" rx="11" fill="#fff7ed" stroke="#fdba74" stroke-width="1.1"/><text x="960.0" y="603.8" text-anchor="middle" font-size="10.6" font-weight="600" fill="#c2410c">Airflow Task Execution (LocalExecutor)</text>
+
+  <text x="32" y="842" font-size="11" fill="#64748b">PostgreSQL 18 Multi-DB (dwh · airflow · metabase) · Least-Privilege Roles (6 DB users) · Observability Stack (Prometheus · Loki · Alloy · Grafana :3030)</text>
+  <text x="1348" y="842" text-anchor="end" font-size="11" fill="#94a3b8">Editable source: .drawio.svg (open with draw.io / app.diagrams.net)</text>
+
+</svg>

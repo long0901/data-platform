@@ -41,55 +41,9 @@
 
 **Data Platform** là một nền tảng dữ liệu toàn diện (All-in-One Data Platform) được thiết kế theo tư duy **Declarative Infrastructure (tương tự Terraform/Kubernetes)** kết hợp **Modern Data Stack & Enterprise AI**. Toàn bộ cấu hình nguồn dữ liệu, mô hình biến đổi và luồng điều phối được quản lý tập trung thông qua declarative bundle.
 
-```mermaid
-flowchart TD
-    subgraph INGESTION["1. Ingestion Layer (dlt 1.30)"]
-        S_DB["Database Sources<br/>(MSSQL, MySQL, Postgres)"]
-        S_FILE["File Imports<br/>(CSV, Parquet, JSONL)"]
-        S_TEST["Smoke Test Run<br/>(100 rows)"]
-        R_RAW[("Schema: raw<br/>(Production Tables)")]
-        R_SMOKE[("Schema: raw_smoke<br/>(Isolated Validation)")]
+![Data Platform — Architecture Overview](docs/diagrams/architecture-overview.drawio.svg)
 
-        S_DB -->|"dlt runner"| R_RAW
-        S_FILE -->|"dlt runner"| R_RAW
-        S_TEST -.->|"Isolated Runner"| R_SMOKE
-    end
-
-    subgraph DWH["2. Modern Data Warehouse (PostgreSQL 18 + dbt 1.11)"]
-        T_STAGING[("Layer 1: staging<br/>Type Cast & Cleaning")]
-        T_DWH[("Layer 2: dwh<br/>Dimensions & Facts")]
-        T_MART[("Layer 3: mart<br/>Aggregated Business Metrics")]
-
-        T_STAGING -->|"dbt run"| T_DWH
-        T_DWH -->|"dbt run"| T_MART
-    end
-
-    subgraph SERVING["3. Serving & AI Layer"]
-        MB["Metabase BI Portal<br/>(Dashboards & KPIs)"]
-        AI_VEC[("Schema: ai (pgvector)<br/>HNSW Cosine Index")]
-        COPILOT["Enterprise AI Copilot<br/>(Groq / LLM Gateway)"]
-
-        AI_VEC <-->|"Context & RAG"| COPILOT
-    end
-
-    subgraph CONTROL["4. Declarative Control Plane"]
-        UI["Platform Web UI<br/>(Next.js 16)"]
-        API["Platform API<br/>(FastAPI 330+ tests)"]
-        WS["workspace/<br/>(Versions & Symlinks)"]
-        SCHED["Airflow 3 Scheduler<br/>(LocalExecutor)"]
-
-        UI <-->|"REST API / SSE"| API
-        API <-->|"Plan / Apply / Rollback"| WS
-        WS -->|"Symlink mount"| SCHED
-    end
-
-    R_RAW -->|"dbt run"| T_STAGING
-    T_MART -->|"bi_user (Read-only)"| MB
-    T_DWH -.->|"Metadata Embedding"| AI_VEC
-    T_MART -.->|"Metadata Embedding"| AI_VEC
-    SCHED -->|"triggers dlt"| S_DB
-    SCHED -->|"triggers dbt"| T_STAGING
-```
+> *Sơ đồ dạng `.drawio.svg` (mở trực tiếp [docs/diagrams/architecture-overview.drawio.svg](docs/diagrams/architecture-overview.drawio.svg) bằng [draw.io](https://app.diagrams.net/) hoặc extension **Draw.io Integration** trong IDE để kéo thả chỉnh sửa). Xem thêm bộ sơ đồ kiến trúc tương tác chi tiết tại [docs/architecture/README.md](docs/architecture/README.md).*
 
 ### Điểm nhấn Kiến trúc Cốt lõi:
 - **Airflow 3.3.1 + `LocalExecutor` duy nhất**: Scheduler trực tiếp spawn task qua subprocess trong container scheduler được cấu hình tài nguyên (`x-airflow-task-runtime`). **Loại bỏ hoàn toàn broker Redis/Valkey/Celery** nhằm giảm overhead tài nguyên và đơn giản hóa kiến trúc.
