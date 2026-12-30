@@ -43,31 +43,52 @@
 
 ```mermaid
 flowchart TD
-    subgraph INGESTION ["1. Ingestion Layer (dlt 1.30)"]
-        S_DB["Database Sources<br/>(MSSQL, MySQL, Postgres)"] -->|dlt runner| R_RAW[("Schema: raw<br/>(Production Tables)")]
-        S_FILE["File Imports<br/>(CSV, Parquet, JSONL)"] -->|dlt runner| R_RAW
-        S_TEST["Smoke Test Run<br/>(100 rows)"] -.->|Isolated Runner| R_SMOKE[("Schema: raw_smoke<br/>(Isolated Validation)")]
+    subgraph INGESTION["1. Ingestion Layer (dlt 1.30)"]
+        S_DB["Database Sources<br/>(MSSQL, MySQL, Postgres)"]
+        S_FILE["File Imports<br/>(CSV, Parquet, JSONL)"]
+        S_TEST["Smoke Test Run<br/>(100 rows)"]
+        R_RAW[("Schema: raw<br/>(Production Tables)")]
+        R_SMOKE[("Schema: raw_smoke<br/>(Isolated Validation)")]
+
+        S_DB -->|"dlt runner"| R_RAW
+        S_FILE -->|"dlt runner"| R_RAW
+        S_TEST -.->|"Isolated Runner"| R_SMOKE
     end
 
-    subgraph DWH ["2. Modern Data Warehouse (PostgreSQL 18 + dbt 1.11)"]
-        R_RAW -->|dbt run| T_STAGING[("Layer 1: staging<br/>Type Cast & Cleaning")]
-        T_STAGING -->|dbt run| T_DWH[("Layer 2: dwh<br/>Dimensions & Facts")]
-        T_DWH -->|dbt run| T_MART[("Layer 3: mart<br/>Aggregated Business Metrics")]
+    subgraph DWH["2. Modern Data Warehouse (PostgreSQL 18 + dbt 1.11)"]
+        T_STAGING[("Layer 1: staging<br/>Type Cast & Cleaning")]
+        T_DWH[("Layer 2: dwh<br/>Dimensions & Facts")]
+        T_MART[("Layer 3: mart<br/>Aggregated Business Metrics")]
+
+        T_STAGING -->|"dbt run"| T_DWH
+        T_DWH -->|"dbt run"| T_MART
     end
 
-    subgraph SERVING ["3. Serving & AI Layer"]
-        T_MART -->|bi_user (Read-only)| MB["Metabase BI Portal<br/>(Dashboards & KPIs)"]
-        T_DWH & T_MART -.->|Metadata Embedding| AI_VEC[("Schema: ai (pgvector)<br/>HNSW Cosine Index")]
-        AI_VEC <-->|Context & RAG| COPILOT["Enterprise AI Copilot<br/>(Groq / LLM Gateway)"]
+    subgraph SERVING["3. Serving & AI Layer"]
+        MB["Metabase BI Portal<br/>(Dashboards & KPIs)"]
+        AI_VEC[("Schema: ai (pgvector)<br/>HNSW Cosine Index")]
+        COPILOT["Enterprise AI Copilot<br/>(Groq / LLM Gateway)"]
+
+        AI_VEC <-->|"Context & RAG"| COPILOT
     end
 
-    subgraph CONTROL ["4. Declarative Control Plane"]
-        UI["Platform Web UI<br/>(Next.js 16)"] <-->|REST API / SSE| API["Platform API<br/>(FastAPI 330+ tests)"]
-        API <-->|Plan / Apply / Rollback| WS["workspace/<br/>(Versions & Symlinks)"]
-        WS -->|Symlink mount| SCHED["Airflow 3 Scheduler<br/>(LocalExecutor)"]
-        SCHED --> INGESTION
-        SCHED --> DWH
+    subgraph CONTROL["4. Declarative Control Plane"]
+        UI["Platform Web UI<br/>(Next.js 16)"]
+        API["Platform API<br/>(FastAPI 330+ tests)"]
+        WS["workspace/<br/>(Versions & Symlinks)"]
+        SCHED["Airflow 3 Scheduler<br/>(LocalExecutor)"]
+
+        UI <-->|"REST API / SSE"| API
+        API <-->|"Plan / Apply / Rollback"| WS
+        WS -->|"Symlink mount"| SCHED
     end
+
+    R_RAW -->|"dbt run"| T_STAGING
+    T_MART -->|"bi_user (Read-only)"| MB
+    T_DWH -.->|"Metadata Embedding"| AI_VEC
+    T_MART -.->|"Metadata Embedding"| AI_VEC
+    SCHED -->|"triggers dlt"| S_DB
+    SCHED -->|"triggers dbt"| T_STAGING
 ```
 
 ### Điểm nhấn Kiến trúc Cốt lõi:
